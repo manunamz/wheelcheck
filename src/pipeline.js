@@ -1,6 +1,7 @@
 // plan → research (parallel, one agent per angle) → synthesize → check links.
 // The scan object carries partial results so an interrupted scan can resume.
 import { PLAN, RESEARCH, REPORT } from './schemas.js';
+import { resolveGiven, describeGiven } from './given.js';
 
 const DEPTHS = {
   quick: { angles: 3, extras: 1, effort: 'medium' },
@@ -104,7 +105,7 @@ Rules:
 - Meaning and joy: reflect their words back; never score them. Never nudge a personal idea toward making money, and don't treat "don't build" as the default.
 - Be specific and short. No filler, no hype.`;
 
-export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, signal, checkLinks = true }) {
+export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, signal, checkLinks = true, lookup = checkLinks }) {
   const depth = DEPTHS[scan.depth] ?? DEPTHS.quick;
   const intake = scan.intake ?? {};
   const intakeText = describeIntake(intake);
@@ -122,6 +123,14 @@ export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, sign
     return res.data;
   };
 
+  // 0. Solutions the person already knows: looked up once, then every finding is compared with them.
+  if (scan.known?.length && !scan.given) {
+    scan.given = await resolveGiven(scan.known, { lookup, signal });
+    await checkpoint();
+  }
+  const given = scan.given ?? [];
+  const givenText = given.length ? `The person already knows these solutions:\n${describeGiven(given)}` : '';
+
   // 1. Plan
   if (!scan.plan) {
     emit({ type: 'stage', stage: 'plan', status: 'running' });
@@ -131,6 +140,7 @@ export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, sign
         `Idea:\n${scan.idea}`,
         scan.domain && scan.domain !== 'auto' ? `The person says this is a ${scan.domain} idea.` : '',
         intakeText ? `About the person and their aims:\n${intakeText}` : '',
+        givenText ? `${givenText}\nDon't spend an angle on these; plan angles that find others to compare them with.` : '',
         `Plan exactly ${depth.angles} independent research angles.`,
       ].filter(Boolean).join('\n\n'),
       schema: PLAN,
@@ -174,7 +184,8 @@ export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, sign
           `Your angle: ${angle.name} — ${angle.focus}`,
           `Look in: ${angle.where.join(', ')}`,
           'Aim for breadth first, then verify the strongest matches.',
-        ].join('\n'),
+          givenText ? `\n${givenText}\nDon't report these again. For each thing you find, say in vsGiven how it compares with them.` : '',
+        ].filter(Boolean).join('\n'),
         schema: RESEARCH,
         web: true,
         effort: depth.effort,
@@ -201,12 +212,27 @@ export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, sign
       `Restated: ${plan.restatement}`,
       `Flags from planning: ${JSON.stringify(plan.flags)}`,
       intakeText ? `What the person told us:\n${intakeText}` : 'The person answered none of the intake questions.',
+      given.length
+        ? `${givenText}\nFill "given" with one entry for each, in this order. Leave them out of the landscape; give every landscape entry a vsGiven comparison with them.`
+        : 'The person listed no solutions they already know: "given" is empty and every vsGiven is an empty string.',
       `Research (JSON, one entry per researcher; ${research.reduce((n, r) => n + r.findings.length, 0)} raw findings):\n${JSON.stringify(research)}`,
     ].join('\n\n'),
     schema: REPORT,
     web: false,
     effort: depth.effort,
   });
+  // The person's own solutions join the list, with the synthesizer's similarity and gaps for each.
+  if (given.length) {
+    const norm = (u) => u.replace(/\/$/, '').toLowerCase();
+    const urls = new Set(given.flatMap((g, i) => [norm(g.url), norm(scan.known[i])]));
+    report.landscape = report.landscape.filter((f) => !urls.has(norm(f.url)));
+    report.landscape.push(...given.map((g, i) => {
+      const answers = report.given ?? [];
+      const a = answers.find((x) => [norm(g.url), norm(scan.known[i])].includes(norm(x.url))) ?? answers[i];
+      return { ...g, similarity: a?.similarity ?? 0, gaps: a?.gaps ?? '' };
+    }));
+  }
+  delete report.given;
   report.landscape.sort((a, b) => b.similarity - a.similarity);
   emit({ type: 'stage', stage: 'synth', status: 'done' });
 
@@ -215,7 +241,7 @@ export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, sign
   const fetched = scan.events.filter((e) => e.type === 'activity' && e.kind === 'fetch').map((e) => e.text);
   const hosts = new Set(fetched.map(host));
   await Promise.all(report.landscape.map(async (f) => {
-    f.opened = !f.url ? 'none' : fetched.includes(f.url) ? 'page' : hosts.has(host(f.url)) ? 'site' : 'none';
+    f.opened = f.lookup === 'github' ? 'api' : !f.url ? 'none' : fetched.includes(f.url) ? 'page' : hosts.has(host(f.url)) ? 'site' : 'none';
     f.link = !f.url ? 'none' : checkLinks ? await checkLink(f.url, signal) : 'unchecked';
   }));
   emit({ type: 'stage', stage: 'links', status: 'done' });

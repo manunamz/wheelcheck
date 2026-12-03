@@ -57,6 +57,7 @@ const FINDING_FIELDS = {
   license: str('Licence for open-source/designs, if seen. Empty string otherwise'),
   since: int('Year it first launched, was published or founded; approximate is fine. 0 if not seen'),
   until: int('Year it shut down or stopped being maintained, if dead or stale and seen. 0 otherwise'),
+  vsGiven: str('If the person listed solutions they already know: how this compares with them, in one sentence (what it does better, worse, or differently). Empty string if they listed none'),
   seen: oneOf(['page', 'snippet'], 'page = you opened a page that shows this; snippet = only seen in search results'),
 };
 
@@ -148,6 +149,11 @@ export const REPORT = obj({
     ...FINDING_FIELDS,
     tier: oneOf(['direct', 'adjacent', 'substitute'], 'direct = same thing; adjacent = overlapping; substitute = different way of doing the same job'),
   }), 'Deduplicated prior art, most similar first'),
+  given: arr(obj({
+    url: str('The URL exactly as the person gave it'),
+    similarity: int('0-100: how closely it matches the idea as stated'),
+    gaps: str('What it does not do that the idea does. Empty string if none'),
+  }), 'One entry per solution the person listed as already known, in the same order. Empty if they listed none'),
   merged: str('One sentence on how raw findings were merged or dropped, with counts'),
   gaps: arr(obj({
     gap: str('An unmet need or under-served angle'),

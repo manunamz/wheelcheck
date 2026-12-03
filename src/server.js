@@ -4,6 +4,7 @@ import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { scan as runScan, ESTIMATES } from './pipeline.js';
+import { parseGiven } from './given.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Settings from .env, if there is one (see .env.example); the shell's own variables win.
@@ -134,10 +135,10 @@ async function handle(req, res) {
     }
 
     case 'POST scans': {
-      const { idea, domain = 'auto', depth = 'quick', intake = {}, maxUsd } = await readBody(req);
+      const { idea, domain = 'auto', depth = 'quick', intake = {}, known = [], maxUsd } = await readBody(req);
       if (!idea?.trim()) return send(res, 400, { error: 'idea is required' });
       const scan = {
-        id: randomUUID().slice(0, 8), idea: idea.trim(), domain, depth, intake,
+        id: randomUUID().slice(0, 8), idea: idea.trim(), domain, depth, intake, known: parseGiven(known),
         maxUsd: Math.min(Number(maxUsd) || MAX_USD, 50),
         engine: engineName, status: 'running', createdAt: Date.now(), events: [], costUsd: 0,
       };
