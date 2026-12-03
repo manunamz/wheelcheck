@@ -1,0 +1,103 @@
+# <img src="logo/logo.svg" width="32" height="32" alt="" align="top"> exist?
+
+[![underhood: mech and magic](https://underhood-badge.netlify.app/badges/fully-loaded.svg)](https://underhood-badge.netlify.app)
+
+[![Demo: the new-scan screen; typing a voice-memo app idea and picking what would make it worth it; three researchers searching in parallel; the result, with a move of “adapt”, bands for exists and for-you, and gates; clicking through findings and marking one as already known; the verdict tab with the cheapest test; then switching between other scans in the sidebar (a radiator plant ledge, a neighborhood tool library). All ideas, products and links shown are dummy data, and the scan is replayed without a model.](media/demo.webp)](media/demo.mp4)
+
+*Does it exist yet? Is it worth the energy?*
+
+**Works for software, physical products, services, institutional needs, and more!**
+
+With AI, agents, LLMs and inference reshaping how markets operate and what people are willing to pay for, we have to reassess what's worth making to begin with. Drill down to first principles and the question always comes down to: [is this worth the energy?](https://en.wikipedia.org/wiki/Kardashev_scale)
+
+That's what this tool does. Maybe it's a product you could start a company with. Maybe it's only worth a weekend project. Maybe it's a good project for learning. Maybe there's a hole in the market for a particular niche. Lift the fog on the market landscape around an idea you're exploring.
+
+Describe something you want to make. Agents search the web for what already exists, then a workbench helps you decide whether to use it, adapt it, build it, or drop it.
+
+## Run
+
+```sh
+yarn install
+yarn start           # → http://localhost:4317
+```
+
+Scans run on your local `claude` login (Claude Code) by default, or on the Claude API if `ANTHROPIC_API_KEY` is set. They cost real money: past scans ran about $3 (quick) and $7 (thorough), and took around 5 minutes. Settings go in `.env` (see `.env.example`) or your shell.
+
+### Try it without a model
+
+```sh
+yarn demo            # → http://localhost:4316
+```
+
+This runs the app on dummy data: eight made-up ideas, covering software, an AI app, physical products, a service, a civic need and a kids' game. Start a scan and it replays the voice-memo idea with no model and no cost. `yarn demo:record` re-records `media/demo.mp4` and `media/demo.webp` from it (needs `ffmpeg` and `img2webp`).
+
+## Use
+
+1. **Describe the idea.** Then, optionally, answer three questions: what would make it worth it, what you can spend and not get back, and who it's for and where. Pick from the options, type it exactly (say, "six Saturdays and $250 for parts"), or both; where they differ, your words win. The answers change what runs. Market analysis only runs if you want people beyond those you know to use it, and a permission and safety check joins for physical, regulated or for-sale ideas.
+2. **Watch the researchers** search in parallel. Each finished stage is saved, so a scan cut off by a restart can resume, and researchers that fail can be retried on their own.
+3. **Read the result.**
+   - **A move:** use, adapt, contribute, probe, build, wait or drop, and what it points at.
+   - **Bands, not scores,** each with a confidence level. *Exists* runs from none found to thoroughly. *For you* says "depends on you" if you skipped the questions. *Market* is a ladder of demand evidence, from complaints up to commitments.
+   - **Dealbreaker gates,** kept apart from the bands: harm, rules, rights, affordable loss, upkeep. "Clear" means only that nothing was found.
+   - **Findings,** with similarity, tier, kind and status. Each one says whether a researcher actually opened the page or only saw it in search results, and broken links are flagged.
+   - **Verdict:** the riskiest belief and the cheapest test of it (with a stop rule), what would flip the call, feasibility and upkeep, openings and next steps.
+   - **Trail:** what each researcher searched, noticed and couldn't see.
+4. **Make your call.** Answer "knowing this exists, would you still want to make it?", record a decision, and add an outcome note a month later.
+
+## Controls
+
+| action | desktop | mobile |
+|---|---|---|
+| new scan | `n` or **New** | **New** |
+| start the scan | `⌘↵` / `ctrl↵` | **Check** |
+| scans list | always on the left; `/` to filter | ☰ button |
+| previous / next scan | `[` / `]` | ☰, then tap a scan |
+| findings / verdict / trail | `1` / `2` / `3` | tap the tab |
+| move through findings | `j` / `k` (or ↓ / ↑) | tap a row (opens it as a sheet) |
+| open a finding's link | `↵` | tap the link in the sheet |
+| mark: knew it / not relevant | `x` / `d` | buttons in the sheet |
+| cycle filters | `f` | tap a filter chip |
+| resume / edit & rerun a stopped scan | `r` / `e` | buttons |
+| share the open scan | `s` or ⇪ | ⇪ button (share sheet) |
+| theme: system / light / dark | `t` or ◐ | ◐ button |
+| close a sheet or drawer, back out | `Esc` | ✕, or tap outside |
+
+## How it's put together
+
+```
+plan ──► researcher × 3–7 (parallel, web search + fetch) ──► weigh up ──► check links
+```
+
+- `src/server.js`: a local server on `127.0.0.1` that only answers requests addressed to `localhost` and rejects cross-site requests. It saves each scan to `data/scans/<id>.json` as stages finish, and streams progress to the page.
+- `src/pipeline.js`: the stages. A planner splits the search into angles that don't overlap. Extra angles join based on what you're making and who it's for:
+  - **permission and safety**: physical, regulated or sensitive ideas, or anything sold
+  - **need and incumbent efforts**: institutional ideas
+  - **commitment signals**: ideas for customers
+
+  If it's only for you, a build-path angle (kits, forks, project logs) replaces the market one. Each researcher gets an equal share of the spending cap.
+- `src/schemas.js`: the strict JSON schema each stage must return.
+- `src/engines/`: `cli` runs `claude -p` with only web search and fetch, in an empty temp dir with no settings, hooks or MCP. `api` uses the Claude API's server-side web tools. `fake` fills the schemas with placeholders, for tests.
+- `public/`: the workbench, as plain HTML, CSS and JS with no build step. Settings (theme, last tab, draft, "about you") are kept in one versioned `localStorage` record, which can be reset from the new-scan screen.
+- `demo/`: the dummy scans (`ideas.js`), the no-model demo server (`serve.js`) and the video recorder (`record.js`).
+- `docs/idea-evaluation.md`: the research behind the questions, bands and gates, with sources.
+
+| variable | default | |
+|---|---|---|
+| `EXIST_ENGINE` | `api` if `ANTHROPIC_API_KEY` is set, else `cli` | `cli`, `api` or `fake` |
+| `EXIST_MAX_USD` | `8` | default spending cap per scan (adjustable per scan). It's checked between calls, so a scan can overshoot by about one researcher. |
+| `EXIST_MODEL` | engine default | model override |
+| `PORT` | `4317` | |
+| `EXIST_DATA` | `data/scans` | where scans are saved |
+
+## Test
+
+```sh
+yarn test            # unit tests, plus the server on the fake engine
+yarn test:e2e        # Playwright, at phone and desktop sizes
+```
+
+Neither calls a model or costs anything. `SHOTS=<dir> yarn test:e2e` saves a screenshot of each step.
+
+## License
+
+MIT
