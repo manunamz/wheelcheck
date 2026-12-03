@@ -182,6 +182,8 @@ function compose(prefill) {
         ${param('can lose', 'What can you spend and not get back: time, money, or both.', seg('hours', HOURS) + seg('money', MONEY), 'spendNote', '6 Saturdays, $250 parts…')}
         ${param('pushes aside', 'What would making this push aside? Time is never free.', '', 'pushAside', 'the garden, a side gig…')}
         ${param('for', 'Who is it for, and where? Decides whether the market and permission checks run.', seg('audience', AUDIENCE), 'place', 'climbing gyms in Oregon…')}
+        ${param('already known', 'Solutions you already know, as links: paste or drop them, one per line. They join the list, and everything found is compared with them. GitHub repos are looked up for stars, age and licence.',
+          '<textarea name="known" class="note" rows="2" placeholder="github.com/someone/thing (one per line)"></textarea>')}
         ${param('about you', 'Skills and constraints the researchers should know. Remembered on this device.', '', 'context', 'I can solder; no weekday time…')}
         <div class="params-rule"></div>
         ${param('kind', 'What kind of thing it is. Left on auto, the planner decides.', seg('domain', DOMAIN, 0, true))}
@@ -248,6 +250,15 @@ function compose(prefill) {
   const p = prefill ?? {};
   form.idea.value = p.idea ?? store.get('draft');
   form.context.value = p.intake?.context ?? store.get('context');
+  form.known.value = (p.known ?? []).join('\n');
+  // Dropped links land on their own line.
+  form.known.addEventListener('drop', (e) => {
+    const text = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+    if (!text) return;
+    e.preventDefault();
+    const links = text.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+    form.known.value = [form.known.value.trim(), ...links].filter(Boolean).join('\n');
+  });
   pick('domain', p.domain ?? 'auto');
   pick('depth', p.depth ?? 'quick');
   for (const [name, val] of Object.entries(p.intake ?? {})) {
@@ -276,7 +287,7 @@ function compose(prefill) {
     try {
       const res = await api('scans', {
         method: 'POST',
-        body: { idea: form.idea.value, domain: form.domain.value, depth: form.depth.value, maxUsd: Number(form.maxUsd.value), intake },
+        body: { idea: form.idea.value, domain: form.domain.value, depth: form.depth.value, maxUsd: Number(form.maxUsd.value), intake, known: form.known.value },
       });
       store.set('draft', '');
       await loadHistory();
@@ -491,7 +502,7 @@ function rows() {
   });
 }
 
-const OPENED = { page: ['page read', 'A researcher opened this exact page'], site: ['site read', 'A researcher opened another page on this site'], none: ['search only', 'Only seen in search results — verify it yourself'] };
+const OPENED = { api: ['github', 'Details from the GitHub API'], page: ['page read', 'A researcher opened this exact page'], site: ['site read', 'A researcher opened another page on this site'], none: ['search only', 'Only seen in search results — verify it yourself'] };
 const LINK = { ok: ['', 'Link works'], broken: ['broken', 'Link is broken (404 or no such host)'], unknown: ['?', "Couldn't check the link (blocked or timed out)"] };
 
 // Age column: each finding's lifespan on one shared timeline, from the oldest launch to the scan's year.
@@ -519,7 +530,7 @@ function timeline(list) {
 
 function paintFindings() {
   const r = state.scan.report;
-  const tiers = ['direct', 'adjacent', 'substitute'];
+  const tiers = ['yours', 'direct', 'adjacent', 'substitute'].filter((t) => t !== 'yours' || r.landscape.some((f) => f.tier === 'yours'));
   const kinds = [...new Set(r.landscape.map((f) => f.kind))];
   const list = rows();
   const tl = timeline(r.landscape);
@@ -591,6 +602,8 @@ function paintFindingDetail(f, i) {
       ${f.opened ? `<p class="prov o-${f.opened}">${OPENED[f.opened][1]}${f.link === 'broken' ? ' · link looks broken' : f.link === 'unknown' ? ' · link not checkable' : ''}</p>` : ''}
       <p>${esc(f.summary)}</p>
       ${f.gaps ? `<p class="misses"><b>Misses</b> ${esc(f.gaps)}</p>` : ''}
+      ${f.tier !== 'yours' && f.vsGiven ? `<p class="vs"><b>vs yours</b> ${esc(f.vsGiven)}</p>` : ''}
+      ${f.tier === 'yours' ? `<p class="prov">You listed this.${f.lookup && f.lookup !== 'github' ? ` ${esc(f.lookup)}.` : ''}</p>` : ''}
       <dl>${row('status', f.status)}${row('around since', f.since ? `${f.since}${f.until ? `, until ${f.until}` : ''}` : '')}${row('pricing', f.pricing)}${row('traction', f.traction)}${row('licence', f.license)}${row('took others', f.effort)}${row('why it died', f.death)}</dl>
       <div class="mark-row">
         <button class="btn small ${mark === 'knew' ? 'on' : ''}" data-mark="knew">✓ knew it <kbd>x</kbd></button>
@@ -690,7 +703,8 @@ function paintTrail() {
   const said = Object.entries(intake).filter(([, v]) => v && (!Array.isArray(v) || v.length));
   $('#tab').innerHTML = `<div class="trail">
     <section class="v"><h3>Idea as written</h3><p class="idea">${esc(s.idea)}</p>
-      ${said.length ? `<dl>${said.map(([k, v]) => `<dt>${esc(INTAKE_LABELS[k] ?? k)}</dt><dd>${esc([].concat(v).join(', '))}</dd>`).join('')}</dl>` : '<p class="hint">No intake answers.</p>'}</section>
+      ${said.length ? `<dl>${said.map(([k, v]) => `<dt>${esc(INTAKE_LABELS[k] ?? k)}</dt><dd>${esc([].concat(v).join(', '))}</dd>`).join('')}</dl>` : '<p class="hint">No intake answers.</p>'}
+      ${s.known?.length ? `<h4>Already known</h4><ul class="plain">${s.known.map((u) => `<li><code>${esc(u)}</code></li>`).join('')}</ul>` : ''}</section>
     ${(s.research ?? []).map((a) => `<section class="v">
       <h3>${esc(a.angle)} <span class="hint">${a.error ? 'failed' : `${a.findings.length} findings · ${a.queries.length} searches`}</span></h3>
       ${a.error ? `<p class="error">${esc(a.error)}</p>` : ''}

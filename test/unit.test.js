@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PLAN, RESEARCH, REPORT } from '../src/schemas.js';
 import { describeIntake, extraAngles } from '../src/pipeline.js';
 import { run as fake } from '../src/engines/fake.js';
+import { parseGiven, githubRepo, resolveGiven } from '../src/given.js';
 
 // Structured outputs need every object closed and every key required.
 function strictErrors(schema, path = '$') {
@@ -81,4 +82,21 @@ test('a private one-off gets a short hazard check, not a compliance survey', () 
   const [sold] = extraAngles(plan('physical'), { audience: 'customers' }, 1);
   assert.match(self.focus, /short hazard check/);
   assert.match(sold.focus, /for sale/);
+});
+
+test('given links: kept, cleaned, de-duplicated and capped', () => {
+  assert.deepEqual(parseGiven('github.com/a/b, https://github.com/a/b/\n(https://x.example/y). nonsense'), ['https://github.com/a/b', 'https://x.example/y']);
+  assert.equal(parseGiven(Array.from({ length: 20 }, (_, i) => `https://e.example/${i}`)).length, 10);
+  assert.deepEqual(parseGiven('javascript:alert(1) ftp://e.example/x'), []);
+  assert.deepEqual(githubRepo('https://github.com/owner/repo.git'), { owner: 'owner', repo: 'repo' });
+  assert.deepEqual(githubRepo('https://github.com/owner/repo/tree/main/src'), { owner: 'owner', repo: 'repo' });
+  assert.equal(githubRepo('https://gitlab.com/owner/repo'), null);
+});
+
+test('given links become findings without touching the network when lookup is off', async () => {
+  const [gh, other] = await resolveGiven(['https://github.com/owner/repo/issues', 'https://x.example/y'], { lookup: false });
+  assert.equal(gh.name, 'owner/repo');
+  assert.equal(gh.url, 'https://github.com/owner/repo');
+  assert.equal(other.tier, 'yours');
+  assert.equal(other.kind, 'other');
 });

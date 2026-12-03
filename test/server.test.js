@@ -61,6 +61,18 @@ test('a scan runs to a report, with links labelled by what was opened', async ()
   assert.ok(s.costUsd > 0);
 });
 
+test('solutions the person gives join the list, marked as theirs', async () => {
+  const known = 'https://github.com/someone/thing\nexample.org/other-thing\nnot a link';
+  const res = await post('scans', { idea: 'a folding gear rack', known }, { origin: base });
+  const s = await finish((await res.json()).id);
+  assert.equal(s.status, 'done');
+  assert.deepEqual(s.known, ['https://github.com/someone/thing', 'https://example.org/other-thing']);
+  const yours = s.report.landscape.filter((f) => f.tier === 'yours');
+  assert.deepEqual(yours.map((f) => f.name).sort(), ['example.org/other-thing', 'someone/thing']);
+  assert.equal(yours.find((f) => f.name === 'someone/thing').kind, 'open-source');
+  assert.ok(!('given' in s.report), 'the synthesizer\'s notes are folded into the list');
+});
+
 test('marks, decision and outcome are saved; done scans do not resume', async () => {
   const { id } = await (await post('scans', { idea: 'patch me' })).json();
   await finish(id);

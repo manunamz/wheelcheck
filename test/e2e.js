@@ -53,6 +53,7 @@ for (const size of ['phone', 'desktop']) {
     await tap('.seg[data-name=worth] [data-v=learn]');
     await tap('.seg[data-name=audience] [data-v=customers]');
     await page.fill('input[name=spendNote]', 'six Saturdays and $250 for parts');
+    await page.fill('textarea[name=known]', 'github.com/someone/thing');
     await tap('#compose [type=submit]');
 
     await page.waitForSelector('.lanes .lane');
@@ -61,6 +62,7 @@ for (const size of ['phone', 'desktop']) {
     assert.ok(await noSideScroll(page), 'no sideways scroll on the results');
     assert.match(await page.textContent('.strip'), /exists/);
     assert.ok(await page.$('#tab .grid td.age .life .bar'), 'age bars render');
+    assert.ok(await page.$('#tab .grid .t-yours'), 'the given repo is in the list');
     await shot('findings');
 
     // A finding: a bottom sheet on the phone, the right pane on desktop.

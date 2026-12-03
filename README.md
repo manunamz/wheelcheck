@@ -33,7 +33,7 @@ This runs the app on dummy data: eight made-up ideas, covering software, an AI a
 
 ## Use
 
-1. **Describe the idea.** Then, optionally, answer three questions: what would make it worth it, what you can spend and not get back, and who it's for and where. Pick from the options, type it exactly (say, "six Saturdays and $250 for parts"), or both; where they differ, your words win. The answers change what runs. Market analysis only runs if you want people beyond those you know to use it, and a permission and safety check joins for physical, regulated or for-sale ideas.
+1. **Describe the idea.** Then, optionally, answer three questions: what would make it worth it, what you can spend and not get back, and who it's for and where. Pick from the options, type it exactly (say, "six Saturdays and $250 for parts"), or both; where they differ, your words win. The answers change what runs. If you already know some solutions, paste or drop their links (GitHub repos are looked up for stars, age and licence): they join the list marked *yours*, and everything the researchers find is compared with them. Market analysis only runs if you want people beyond those you know to use it, and a permission and safety check joins for physical, regulated or for-sale ideas.
 2. **Watch the researchers** search in parallel. Each finished stage is saved, so a scan cut off by a restart can resume, and researchers that fail can be retried on their own.
 3. **Read the result.**
    - **A move:** use, adapt, contribute, probe, build, wait or drop, and what it points at.
@@ -88,6 +88,7 @@ plan ──► researcher × 3–7 (parallel, web search + fetch) ──► weig
 | `EXIST_MODEL` | engine default | model override |
 | `PORT` | `4317` | |
 | `EXIST_DATA` | `data/scans` | where scans are saved |
+| `GITHUB_TOKEN` | none | optional; raises the GitHub lookup limit for repos you list as already known (60 an hour without one) |
 
 ## Test
 
