@@ -60,6 +60,7 @@ for (const size of ['phone', 'desktop']) {
     await page.waitForSelector('#tab .grid tbody tr', { timeout: 15000 });
     assert.ok(await noSideScroll(page), 'no sideways scroll on the results');
     assert.match(await page.textContent('.strip'), /exists/);
+    assert.ok(await page.$('#tab .grid td.age .life .bar'), 'age bars render');
     await shot('findings');
 
     // A finding: a bottom sheet on the phone, the right pane on desktop.

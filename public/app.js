@@ -485,6 +485,7 @@ function rows() {
     .filter((f) => state.filter === 'all' || f[k] === v);
   const { key, dir } = state.sort;
   return list.sort((a, b) => {
+    if (key === 'since' && !a.since !== !b.since) return a.since ? -1 : 1;
     const x = a[key] ?? '', y = b[key] ?? '';
     return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
   });
@@ -493,21 +494,45 @@ function rows() {
 const OPENED = { page: ['page read', 'A researcher opened this exact page'], site: ['site read', 'A researcher opened another page on this site'], none: ['search only', 'Only seen in search results — verify it yourself'] };
 const LINK = { ok: ['', 'Link works'], broken: ['broken', 'Link is broken (404 or no such host)'], unknown: ['?', "Couldn't check the link (blocked or timed out)"] };
 
+// Age column: each finding's lifespan on one shared timeline, from the oldest launch to the scan's year.
+function timeline(list) {
+  const now = new Date(state.scan.createdAt || Date.now()).getFullYear();
+  const known = (y) => y >= 1800 && y <= now;
+  const starts = list.map((f) => f.since).filter(known);
+  if (!starts.length) return null;
+  const from = Math.min(...starts, now - 4), span = now - from;
+  const pos = (y) => ((y - from) / span) * 100;
+  return {
+    head: `<span class="axis"><span>${from}</span><span>${now}</span></span>`,
+    cell(f) {
+      if (!known(f.since)) return '<span class="life none" title="launch year not found">—</span>';
+      const end = known(f.until) && f.until >= f.since ? f.until : now;
+      const ended = end < now || f.status === 'dead';
+      const years = Math.max(0, end - f.since);
+      const tip = `since ~${f.since}${ended ? `, until ~${end}` : ''} · ${years < 1 ? 'under a year' : `about ${years} year${years === 1 ? '' : 's'}`}${ended ? '' : ' so far'}`;
+      return `<span class="life s-${f.status}${ended ? ' ended' : ''}" title="${tip}">
+        <span class="track"><span class="bar" style="left:${pos(f.since)}%;width:max(4px,${pos(end) - pos(f.since)}%)"></span></span>
+        <span class="yrs">${years < 1 ? '<1' : years}y</span></span>`;
+    },
+  };
+}
+
 function paintFindings() {
   const r = state.scan.report;
   const tiers = ['direct', 'adjacent', 'substitute'];
   const kinds = [...new Set(r.landscape.map((f) => f.kind))];
   const list = rows();
+  const tl = timeline(r.landscape);
   state.sel = Math.min(state.sel, Math.max(0, list.length - 1));
   setHints('j/k move · ↵ open link · x knew it · d not relevant · f filter · 1/2/3 tabs');
-  const th = (key, label) => `<th data-sort="${key}" class="${state.sort.key === key ? (state.sort.dir > 0 ? 'asc' : 'desc') : ''}">${label}</th>`;
+  const th = (key, label, cls = '') => `<th data-sort="${key}" class="${cls} ${state.sort.key === key ? (state.sort.dir > 0 ? 'asc' : 'desc') : ''}"${cls === 'age' ? ' title="How long each has existed, approximately"' : ''}>${label}</th>`;
   $('#tab').innerHTML = `
     <div class="filters" id="filters">
       ${['all', ...tiers.map((t) => `tier:${t}`), ...kinds.map((k) => `kind:${k}`), 'opened:none']
         .map((f) => `<button class="chip ${state.filter === f ? 'on' : ''}" data-f="${f}">${f === 'all' ? 'all' : f === 'opened:none' ? 'search only' : esc(f.split(':')[1])}</button>`).join('')}
     </div>
     <table class="grid">
-      <thead><tr>${th('similarity', 'sim')}${th('name', 'name')}${th('tier', 'tier')}${th('kind', 'kind')}${th('status', 'status')}${th('opened', 'source')}${th('pricing', 'pricing')}</tr></thead>
+      <thead><tr>${th('similarity', 'sim')}${th('name', 'name')}${th('tier', 'tier')}${th('kind', 'kind')}${th('status', 'status')}${tl ? th('since', `age ${tl.head}`, 'age') : ''}${th('opened', 'source', 'src-col')}${th('pricing', 'pricing')}</tr></thead>
       <tbody>${list.map((f, j) => `
         <tr data-i="${f.i}" class="${j === state.sel ? 'sel' : ''} ${f.mark ? `mk-${f.mark}` : ''}">
           <td class="num"><span class="sim" style="--sim:${f.similarity}">${f.similarity}</span></td>
@@ -515,7 +540,8 @@ function paintFindings() {
           <td><span class="t-${f.tier}">${esc(f.tier)}</span></td>
           <td>${esc(f.kind)}</td>
           <td><span class="s-${f.status}">${esc(f.status)}</span></td>
-          <td>${f.opened ? `<span class="src o-${f.opened}" title="${OPENED[f.opened][1]}">${OPENED[f.opened][0]}</span>` : ''}${LINK[f.link]?.[0] ? ` <span class="lnk l-${f.link}" title="${LINK[f.link][1]}">${LINK[f.link][0]}</span>` : ''}</td>
+          ${tl ? `<td class="age">${tl.cell(f)}</td>` : ''}
+          <td class="src-col">${f.opened ? `<span class="src o-${f.opened}" title="${OPENED[f.opened][1]}">${OPENED[f.opened][0]}</span>` : ''}${LINK[f.link]?.[0] ? ` <span class="lnk l-${f.link}" title="${LINK[f.link][1]}">${LINK[f.link][0]}</span>` : ''}</td>
           <td class="price">${esc(f.pricing === 'unknown' ? '' : f.pricing)}</td>
         </tr>`).join('')}</tbody>
     </table>
@@ -565,7 +591,7 @@ function paintFindingDetail(f, i) {
       ${f.opened ? `<p class="prov o-${f.opened}">${OPENED[f.opened][1]}${f.link === 'broken' ? ' · link looks broken' : f.link === 'unknown' ? ' · link not checkable' : ''}</p>` : ''}
       <p>${esc(f.summary)}</p>
       ${f.gaps ? `<p class="misses"><b>Misses</b> ${esc(f.gaps)}</p>` : ''}
-      <dl>${row('status', f.status)}${row('pricing', f.pricing)}${row('traction', f.traction)}${row('licence', f.license)}${row('took others', f.effort)}${row('why it died', f.death)}</dl>
+      <dl>${row('status', f.status)}${row('around since', f.since ? `${f.since}${f.until ? `, until ${f.until}` : ''}` : '')}${row('pricing', f.pricing)}${row('traction', f.traction)}${row('licence', f.license)}${row('took others', f.effort)}${row('why it died', f.death)}</dl>
       <div class="mark-row">
         <button class="btn small ${mark === 'knew' ? 'on' : ''}" data-mark="knew">✓ knew it <kbd>x</kbd></button>
         <button class="btn small ${mark === 'irrelevant' ? 'on' : ''}" data-mark="irrelevant">not relevant <kbd>d</kbd></button>

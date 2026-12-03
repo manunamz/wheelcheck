@@ -1,6 +1,20 @@
 // Dummy scans for the demo: a spread of idea kinds. Every product, site and figure here is invented,
 // and every link points at a reserved .example domain.
 
+// Roughly when each one appeared (and, for the dead one, ended).
+const SINCE = {
+  'Murmur Notes': 2021, Ramble: 2019, TaskTalk: 2023, 'whisper-notes': 2022, 'Plaincal API': 2017,
+  'Walkthought (discontinued)': 2020, 'Dictation into a notes app': 2011,
+  keyguard: 2018, leakstop: 2020, 'Push protection on code hosts': 2022, 'Vaultline CI': 2016,
+  'Recap built into chat apps': 2024, Thready: 2021, Decidr: 2018,
+  'Fold-down laundry rack plan': 2013, 'Cragrack wall hanger': 2015, 'Accordion drying racks': 2005,
+  'Sill extender shelf': 2019, 'Radiator top shelf': 2008,
+  'Spoke & Van': 2014, 'Handy-person marketplaces': 2008,
+  'Library of Things at public libraries': 2010, 'Toolshare starter kit': 2012, Lendly: 2017, 'Neighborhood grants': 1998,
+  'Piggy Bank Race': 2016, 'Grow Your Money printable': 2020,
+};
+const UNTIL = { 'Walkthought (discontinued)': 2024 };
+
 const F = (name, host, tier, kind, similarity, summary, o = {}) => ({
   name,
   url: host ? `https://${host}/` : '',
@@ -14,6 +28,8 @@ const F = (name, host, tier, kind, similarity, summary, o = {}) => ({
   effort: o.effort ?? '',
   death: o.death ?? '',
   license: o.license ?? '',
+  since: SINCE[name] ?? 0,
+  until: UNTIL[name] ?? 0,
   seen: o.seen ?? 'page',
   tier,
   a: o.a ?? 0, // which researcher found it

@@ -209,7 +209,7 @@ label.inline { flex-direction: row; align-items: center; gap: 6px; }
 .grid tr.mk-irrelevant td { opacity: .4; }
 .grid .name { font-weight: 500; }
 .grid .host { color: var(--faint); font-weight: 400; font-size: 11.5px; margin-left: 4px; }
-.grid .price { color: var(--muted); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid .price { color: var(--muted); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk { color: var(--path); margin-right: 4px; }
 .sim {
   display: inline-grid; place-items: center; width: 34px; font: 600 11.5px var(--mono); border-radius: 3px; padding: 1px 0;
@@ -217,6 +217,17 @@ label.inline { flex-direction: row; align-items: center; gap: 6px; }
 }
 .t-direct { color: var(--path); font-weight: 600; }
 .t-substitute { color: var(--dusk); }
+/* age: lifespan bars on a shared timeline */
+.grid th.age { min-width: 84px; }
+.axis { display: flex; justify-content: space-between; font-size: 9.5px; text-transform: none; color: var(--faint); margin-top: 1px; margin-right: 34px; }
+.grid th.age.asc::after, .grid th.age.desc::after { content: none; }
+.life { display: flex; align-items: center; gap: 6px; }
+.life .track { position: relative; flex: 1; min-width: 56px; max-width: 90px; height: 8px; border-bottom: 1px solid var(--line); }
+.life .bar { position: absolute; top: 1px; bottom: 1px; border-radius: 0 4px 4px 0; background: var(--path); opacity: .85; }
+.life.s-stale .bar { background: var(--muted); opacity: .6; }
+.life.ended .bar { background: var(--neg); opacity: .55; border-radius: 0; }
+.life .yrs { font: 11px var(--mono); color: var(--muted); width: 28px; text-align: right; }
+.life.none { color: var(--faint); }
 .s-active { color: var(--pos); } .s-dead, .s-stale { color: var(--neg); } .s-unknown { color: var(--faint); }
 .src { font: 10.5px var(--mono); padding: 1px 5px; border-radius: 3px; background: var(--hover); white-space: nowrap; }
 .src.o-page { color: var(--pos); }
@@ -297,7 +308,7 @@ dd { margin: 0; }
 .toast { position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: var(--radius); }
 
 /* Phone: hide the columns that matter least. */
-.grid th:nth-child(4), .grid td:nth-child(4), .grid th:nth-child(5), .grid td:nth-child(5), .grid .price, .grid th:nth-child(7) { display: none; }
+.grid th:nth-child(4), .grid td:nth-child(4), .grid th:nth-child(5), .grid td:nth-child(5), .grid .price, .grid th[data-sort=pricing], .grid .src-col { display: none; }
 .tabs { overflow-x: auto; flex-wrap: wrap; }
 
 /* Touch: bigger targets, no key hints. */
@@ -330,7 +341,7 @@ dd { margin: 0; }
   .gates li { grid-template-columns: 70px 170px 1fr; gap: 8px; }
   .gates li > span:not(.gate-pill) { grid-column: auto; }
   .gates li > span.next { grid-column: 3; }
-  .grid th:nth-child(4), .grid td:nth-child(4), .grid th:nth-child(5), .grid td:nth-child(5), .grid .price, .grid th:nth-child(7) { display: table-cell; }
+  .grid th:nth-child(4), .grid td:nth-child(4), .grid th:nth-child(5), .grid td:nth-child(5), .grid .price, .grid th[data-sort=pricing], .grid .src-col { display: table-cell; }
   .tabs { flex-wrap: nowrap; }
 }
 
