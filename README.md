@@ -39,7 +39,7 @@ This runs the app on dummy data: eight made-up ideas, covering software, an AI a
    - **A move:** use, adapt, contribute, probe, build, wait or drop, and what it points at.
    - **Bands, not scores,** each with a confidence level. *Exists* runs from none found to thoroughly. *For you* says "depends on you" if you skipped the questions. *Market* is a ladder of demand evidence, from complaints up to commitments.
    - **Dealbreaker gates,** kept apart from the bands: harm, rules, rights, affordable loss, upkeep. "Clear" means only that nothing was found.
-   - **Findings,** with similarity, tier, kind and status, and a bar for roughly how long each has existed, all on one timeline. Each one says whether a researcher actually opened the page or only saw it in search results, and broken links are flagged.
+   - **Findings,** with similarity, tier, kind and status, under an *Ages* chart that lines up how long each one has existed, roughly, on one year axis. Each one says whether a researcher actually opened the page or only saw it in search results, and broken links are flagged.
    - **Verdict:** the riskiest belief and the cheapest test of it (with a stop rule), what would flip the call, feasibility and upkeep, openings and next steps.
    - **Trail:** what each researcher searched, noticed and couldn't see.
 4. **Make your call.** Answer "knowing this exists, would you still want to make it?", record a decision, and add an outcome note a month later.

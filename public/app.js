@@ -496,7 +496,6 @@ function rows() {
     .filter((f) => state.filter === 'all' || f[k] === v);
   const { key, dir } = state.sort;
   return list.sort((a, b) => {
-    if (key === 'since' && !a.since !== !b.since) return a.since ? -1 : 1;
     const x = a[key] ?? '', y = b[key] ?? '';
     return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
   });
@@ -505,27 +504,47 @@ function rows() {
 const OPENED = { api: ['github', 'Details from the GitHub API'], page: ['page read', 'A researcher opened this exact page'], site: ['site read', 'A researcher opened another page on this site'], none: ['search only', 'Only seen in search results — verify it yourself'] };
 const LINK = { ok: ['', 'Link works'], broken: ['broken', 'Link is broken (404 or no such host)'], unknown: ['?', "Couldn't check the link (blocked or timed out)"] };
 
-// Age column: each finding's lifespan on one shared timeline, from the oldest launch to the scan's year.
-function timeline(list) {
+// Ages chart: every finding's lifespan on one year axis, oldest first, so ages compare at a glance.
+const LIFE = { active: 'active', stale: 'stale', ended: 'ended' };
+function agesChart(list) {
   const now = new Date(state.scan.createdAt || Date.now()).getFullYear();
   const known = (y) => y >= 1800 && y <= now;
-  const starts = list.map((f) => f.since).filter(known);
-  if (!starts.length) return null;
-  const from = Math.min(...starts, now - 4), span = now - from;
+  const dated = list.filter((f) => known(f.since)).sort((a, b) => a.since - b.since || b.similarity - a.similarity);
+  if (!dated.length) return '';
+  const from = Math.min(dated[0].since, now - 4), span = now - from;
   const pos = (y) => ((y - from) / span) * 100;
-  return {
-    head: `<span class="axis"><span>${from}</span><span>${now}</span></span>`,
-    cell(f) {
-      if (!known(f.since)) return '<span class="life none" title="launch year not found">—</span>';
-      const end = known(f.until) && f.until >= f.since ? f.until : now;
-      const ended = end < now || f.status === 'dead';
-      const years = Math.max(0, end - f.since);
-      const tip = `since ~${f.since}${ended ? `, until ~${end}` : ''} · ${years < 1 ? 'under a year' : `about ${years} year${years === 1 ? '' : 's'}`}${ended ? '' : ' so far'}`;
-      return `<span class="life s-${f.status}${ended ? ' ended' : ''}" title="${tip}">
-        <span class="track"><span class="bar" style="left:${pos(f.since)}%;width:max(4px,${pos(end) - pos(f.since)}%)"></span></span>
-        <span class="yrs">${years < 1 ? '<1' : years}y</span></span>`;
-    },
+  const step = span <= 12 ? 2 : span <= 30 ? 5 : 10;
+  const ticks = [];
+  // Skip ticks crowding the labelled edges (the first year and "now").
+  for (let y = Math.ceil(from / step) * step; y < now; y += step) if (pos(y) > 12 && pos(y) < 88) ticks.push(y);
+  const life = (f) => {
+    const end = known(f.until) && f.until >= f.since ? f.until : now;
+    const state = end < now || f.status === 'dead' ? 'ended' : f.status === 'stale' ? 'stale' : 'active';
+    return { end, state, years: Math.max(0, end - f.since) };
   };
+  const rows = dated.map((f) => {
+    const { end, state: st, years } = life(f);
+    const age = years < 1 ? 'under a year' : `about ${years} year${years === 1 ? '' : 's'}`;
+    const tip = `${f.name}: since ~${f.since}${st === 'ended' ? `, until ~${end}` : ''} · ${age}${st === 'ended' ? '' : ' so far'}`;
+    return `<button type="button" class="age-row ${st}" data-i="${f.i}" title="${esc(tip)}">
+      <span class="age-name">${f.tier === 'yours' ? '<span class="t-yours">yours</span> ' : ''}${esc(f.name)}</span>
+      <span class="age-plot"><span class="age-bar" style="left:${pos(f.since)}%;width:max(3px,${pos(end) - pos(f.since)}%)"></span>
+        <span class="age-yrs" style="left:${pos(end)}%">${years < 1 ? '<1' : years}y</span></span>
+    </button>`;
+  }).join('');
+  const present = [...new Set(dated.map((f) => life(f).state))];
+  const missing = list.length - dated.length;
+  const open = store.get('ages') !== false;
+  return `<details class="ages" ${open ? 'open' : ''}>
+    <summary><b>Ages</b> <span class="hint">how long each has existed, roughly${missing ? ` · ${missing} with no known start` : ''}</span>
+      ${present.length > 1 ? `<span class="age-key">${present.map((k) => `<span class="${k}"><i></i>${LIFE[k]}</span>`).join('')}</span>` : ''}</summary>
+    <div class="age-chart" style="--n:${dated.length}">
+      <div class="age-grid" aria-hidden="true"><span class="age-name"></span><span class="age-plot">
+        ${ticks.map((y) => `<span class="tick" style="left:${pos(y)}%"><b>${y}</b></span>`).join('')}
+        <span class="tick edge" style="left:0"><b>${from}</b></span><span class="tick now" style="left:100%"><b>now</b></span></span></div>
+      ${rows}
+    </div>
+  </details>`;
 }
 
 function paintFindings() {
@@ -533,17 +552,17 @@ function paintFindings() {
   const tiers = ['yours', 'direct', 'adjacent', 'substitute'].filter((t) => t !== 'yours' || r.landscape.some((f) => f.tier === 'yours'));
   const kinds = [...new Set(r.landscape.map((f) => f.kind))];
   const list = rows();
-  const tl = timeline(r.landscape);
   state.sel = Math.min(state.sel, Math.max(0, list.length - 1));
   setHints('j/k move · ↵ open link · x knew it · d not relevant · f filter · 1/2/3 tabs');
-  const th = (key, label, cls = '') => `<th data-sort="${key}" class="${cls} ${state.sort.key === key ? (state.sort.dir > 0 ? 'asc' : 'desc') : ''}"${cls === 'age' ? ' title="How long each has existed, approximately"' : ''}>${label}</th>`;
+  const th = (key, label) => `<th data-sort="${key}" class="${state.sort.key === key ? (state.sort.dir > 0 ? 'asc' : 'desc') : ''}">${label}</th>`;
   $('#tab').innerHTML = `
     <div class="filters" id="filters">
       ${['all', ...tiers.map((t) => `tier:${t}`), ...kinds.map((k) => `kind:${k}`), 'opened:none']
         .map((f) => `<button class="chip ${state.filter === f ? 'on' : ''}" data-f="${f}">${f === 'all' ? 'all' : f === 'opened:none' ? 'search only' : esc(f.split(':')[1])}</button>`).join('')}
     </div>
+    ${agesChart(list)}
     <table class="grid">
-      <thead><tr>${th('similarity', 'sim')}${th('name', 'name')}${th('tier', 'tier')}${th('kind', 'kind')}${th('status', 'status')}${tl ? th('since', `age ${tl.head}`, 'age') : ''}${th('opened', 'source', 'src-col')}${th('pricing', 'pricing')}</tr></thead>
+      <thead><tr>${th('similarity', 'sim')}${th('name', 'name')}${th('tier', 'tier')}${th('kind', 'kind')}${th('status', 'status')}${th('opened', 'source')}${th('pricing', 'pricing')}</tr></thead>
       <tbody>${list.map((f, j) => `
         <tr data-i="${f.i}" class="${j === state.sel ? 'sel' : ''} ${f.mark ? `mk-${f.mark}` : ''}">
           <td class="num"><span class="sim" style="--sim:${f.similarity}">${f.similarity}</span></td>
@@ -551,8 +570,7 @@ function paintFindings() {
           <td><span class="t-${f.tier}">${esc(f.tier)}</span></td>
           <td>${esc(f.kind)}</td>
           <td><span class="s-${f.status}">${esc(f.status)}</span></td>
-          ${tl ? `<td class="age">${tl.cell(f)}</td>` : ''}
-          <td class="src-col">${f.opened ? `<span class="src o-${f.opened}" title="${OPENED[f.opened][1]}">${OPENED[f.opened][0]}</span>` : ''}${LINK[f.link]?.[0] ? ` <span class="lnk l-${f.link}" title="${LINK[f.link][1]}">${LINK[f.link][0]}</span>` : ''}</td>
+          <td>${f.opened ? `<span class="src o-${f.opened}" title="${OPENED[f.opened][1]}">${OPENED[f.opened][0]}</span>` : ''}${LINK[f.link]?.[0] ? ` <span class="lnk l-${f.link}" title="${LINK[f.link][1]}">${LINK[f.link][0]}</span>` : ''}</td>
           <td class="price">${esc(f.pricing === 'unknown' ? '' : f.pricing)}</td>
         </tr>`).join('')}</tbody>
     </table>
@@ -570,6 +588,17 @@ function paintFindings() {
     state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : (k === 'similarity' ? -1 : 1) };
     paintFindings();
   };
+  const ages = $('#tab .ages');
+  if (ages) {
+    ages.addEventListener('toggle', () => store.set('ages', ages.open));
+    $('.age-chart', ages).onclick = (e) => {
+      const i = e.target.closest('.age-row')?.dataset.i;
+      if (i == null) return;
+      state.sel = $$('#tab tbody tr').findIndex((tr) => tr.dataset.i === i);
+      selectRow();
+      if (narrow()) document.body.classList.add('sheet');
+    };
+  }
   $('#tab tbody').onclick = (e) => {
     const tr = e.target.closest('tr');
     if (!tr) return;
@@ -584,6 +613,7 @@ function selectRow(scroll = true) {
   const trs = $$('#tab tbody tr');
   trs.forEach((tr, j) => tr.classList.toggle('sel', j === state.sel));
   const tr = trs[state.sel];
+  $$('#tab .age-row').forEach((b) => b.classList.toggle('sel', b.dataset.i === tr?.dataset.i));
   if (tr && scroll) tr.scrollIntoView({ block: 'nearest' });
   paintFindingDetail(tr ? state.scan.report.landscape[tr.dataset.i] : null, tr ? Number(tr.dataset.i) : -1);
 }

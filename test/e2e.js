@@ -61,7 +61,7 @@ for (const size of ['phone', 'desktop']) {
     await page.waitForSelector('#tab .grid tbody tr', { timeout: 15000 });
     assert.ok(await noSideScroll(page), 'no sideways scroll on the results');
     assert.match(await page.textContent('.strip'), /exists/);
-    assert.ok(await page.$('#tab .grid td.age .life .bar'), 'age bars render');
+    assert.ok(await page.$('#tab .ages .age-row .age-bar'), 'the ages chart renders');
     assert.ok(await page.$('#tab .grid .t-yours'), 'the given repo is in the list');
     await shot('findings');
 
