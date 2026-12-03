@@ -60,6 +60,8 @@ function fill(s, key = '') {
   if (s.enum) return s.enum[Math.floor(s.enum.length / 2)];
   if (s.type === 'object') return Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, fill(v, k)]));
   if (s.type === 'array') return [0, 1, 2].map(() => fill(s.items, key));
+  if (key === 'since') return 2004 + (n++ * 7) % 21;
+  if (key === 'until') return 0;
   if (s.type === 'integer') return 30 + (n++ * 23) % 70;
   if (s.type === 'boolean') return key === 'applicable';
   if (key === 'url') return n++ % 2 ? 'https://example.com/one' : 'https://example.org/two';

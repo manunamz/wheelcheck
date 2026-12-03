@@ -55,6 +55,8 @@ const FINDING_FIELDS = {
   effort: str('How long or how much it took others to make, if seen. Empty string if not seen'),
   death: str('If dead or stale: why, if stated anywhere. Empty string otherwise'),
   license: str('Licence for open-source/designs, if seen. Empty string otherwise'),
+  since: int('Year it first launched, was published or founded; approximate is fine. 0 if not seen'),
+  until: int('Year it shut down or stopped being maintained, if dead or stale and seen. 0 otherwise'),
   seen: oneOf(['page', 'snippet'], 'page = you opened a page that shows this; snippet = only seen in search results'),
 };
 
