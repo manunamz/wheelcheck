@@ -1,0 +1,27 @@
+{
+  "name": "@manunamz/exist",
+  "version": "0.0.0",
+  "description": "Does it exist yet? Is it worth the energy? Agents search for prior art and help you decide whether to bring an idea into existence.",
+  "type": "module",
+  "private": true,
+  "author": "manunamz",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "packageManager": "yarn@4.18.1",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:e2e": "node --test test/e2e.js",
+    "demo": "node demo/serve.js",
+    "demo:record": "node demo/record.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.61.0"
+  }
+}
