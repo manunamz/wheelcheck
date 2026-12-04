@@ -1,13 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="trail" x1="20" y1="10" x2="34" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3cc6ad" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#3cc6ad"/>
+    <radialGradient id="glow" cx="45" cy="15" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3cc6ad" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#3cc6ad" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail" x1="0" y1="58" x2="0" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3cc6ad"/>
+      <stop offset="1" stop-color="#3cc6ad" stop-opacity=".55"/>
     </linearGradient>
   </defs>
   <rect x="1" y="1" width="62" height="62" rx="14" fill="#16212a" stroke="#2e3d49" stroke-width="2"/>
-  <path d="M9 30h8M47 30h8M9 39h6M49 39h6" stroke="#2f3e4a" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M22 23.5C22 15.5 27 11 32.5 11S43 14.8 43 21c0 6.4-5.2 8.4-8.4 11.6C32.8 34.4 32 36.6 32 40.5" fill="none" stroke="url(#trail)" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="32" cy="51.5" r="8" fill="#3cc6ad" fill-opacity=".2"/>
-  <circle cx="32" cy="51.5" r="4.6" fill="#3cc6ad"/>
+  <circle cx="45" cy="15" r="14" fill="url(#glow)"/>
+  <path d="M8 33h13M43 33h13" stroke="#3a4a57" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M15 58C15 48 29 45 27.5 37 26.3 30.6 30 25 36 21.5L38 23.5C33.6 27 33.4 31 35.6 36.6 38.8 45 35 50 35 58Z" fill="url(#trail)"/>
+  <circle cx="45" cy="15" r="4.5" fill="#3cc6ad"/>
 </svg>
