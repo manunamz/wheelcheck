@@ -507,14 +507,25 @@ const LINK = { ok: ['', 'Link works'], broken: ['broken', 'Link is broken (404 o
 // Coverage grid: the idea's core parts down the side, the closest findings across the top, and whether
 // each one already does that part. A row nobody covers is what's left to build.
 const COVER_TEXT = { yes: 'does it', partly: 'partly', no: "doesn't" };
+const COVER_SCORE = { yes: 1, partly: 0.5, no: 0 };
+const half = (n) => String(Math.round(n * 10) / 10);
+const listNames = (xs) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 function coverageGrid(list) {
   const parts = state.scan.report.parts ?? [];
   if (!parts.length) return '';
   const all = state.scan.report.landscape;
   const cols = [...list].sort((a, b) => (b.tier === 'yours') - (a.tier === 'yours') || b.similarity - a.similarity).slice(0, 8);
   if (!cols.length) return '';
+  // Best coverage of each part across everything found, not just the columns shown.
   const best = parts.map((_, k) => (all.some((f) => f.covers?.[k] === 'yes') ? 'yes' : all.some((f) => f.covers?.[k] === 'partly') ? 'partly' : 'no'));
-  const open = best.filter((b) => b !== 'yes').length;
+  const score = (f) => parts.reduce((n, _, k) => n + (COVER_SCORE[f.covers?.[k]] ?? 0), 0);
+  const top = Math.max(...cols.map(score));
+  const leader = cols.find((f) => score(f) === top && f.tier !== 'yours') ?? cols.find((f) => score(f) === top);
+  const open = parts.filter((_, k) => best[k] === 'no').map((p) => p.name);
+  const thin = parts.filter((_, k) => best[k] === 'partly').map((p) => p.name);
+  const takeaway = !open.length && !thin.length
+    ? 'Every part already exists somewhere.'
+    : [open.length ? `Nothing found does <b>${esc(listNames(open))}</b>.` : '', thin.length ? `Only partly done: ${esc(listNames(thin))}.` : ''].join(' ');
   const cell = (f, p, k) => {
     const v = f.covers?.[k];
     const label = v ? `${f.name} ${COVER_TEXT[v]}: ${p.name}` : `${f.name}: not assessed`;
@@ -522,22 +533,23 @@ function coverageGrid(list) {
   };
   const shown = store.get('coverage') !== false;
   return `<details class="coverage panel-fig" ${shown ? 'open' : ''}>
-    <summary><b>Coverage</b> <span class="hint">which parts of the idea already exist${open ? ` · ${open} of ${parts.length} not fully done by anything found` : ' · every part is done somewhere'}</span>
+    <summary><b>Coverage</b> <span class="hint">which parts of the idea already exist</span>
       <span class="cv-key"><span><i class="cv yes"></i>does it</span><span><i class="cv partly"></i>partly</span><span><i class="cv no"></i>doesn't</span></span></summary>
+    <p class="takeaway">${takeaway}${leader && top ? ` Most complete: <b>${esc(leader.name)}</b>, ${half(top)} of ${parts.length}.` : ''}</p>
     <div class="cov-scroll"><table class="cov">
-      <thead><tr><th class="part"></th>${cols.map((f) => `<th data-i="${f.i}" title="${esc(f.name)}"><span>${f.tier === 'yours' ? '<span class="t-yours">yours</span> ' : ''}${esc(f.name)}</span></th>`).join('')}<th class="gap-col">left to build</th></tr></thead>
+      <thead><tr><th class="part"></th>${cols.map((f) => `<th data-i="${f.i}" class="${f === leader ? 'lead' : ''}" title="${esc(f.name)}"><span>${f.tier === 'yours' ? '<span class="t-yours">yours</span> ' : ''}${esc(f.name)}</span></th>`).join('')}</tr></thead>
       <tbody>${parts.map((p, k) => `<tr class="${best[k] === 'yes' ? '' : `gap-${best[k]}`}">
-        <th class="part" title="${esc(p.detail || p.name)}">${esc(p.name)}</th>
+        <th class="part" title="${esc(p.detail || p.name)}">${esc(p.name)}${best[k] === 'no' ? ' <span class="gap-tag">open</span>' : best[k] === 'partly' ? ' <span class="gap-tag thin">thin</span>' : ''}</th>
         ${cols.map((f) => cell(f, p, k)).join('')}
-        <td class="gap-col">${best[k] === 'no' ? '<span class="gap-tag">open</span>' : best[k] === 'partly' ? '<span class="gap-tag thin">only partly</span>' : ''}</td>
       </tr>`).join('')}</tbody>
+      <tfoot><tr><th class="part">covers</th>${cols.map((f) => `<td data-i="${f.i}" class="${f === leader ? 'lead' : ''}">${half(score(f))}<span>/${parts.length}</span></td>`).join('')}</tr></tfoot>
     </table></div>
-    ${cols.length < list.length ? `<p class="hint cov-more">Showing the ${cols.length} closest of ${list.length}; "left to build" counts them all.</p>` : ''}
+    ${cols.length < list.length ? `<p class="hint cov-more">Showing the ${cols.length} closest of ${list.length}; the summary counts them all.</p>` : ''}
   </details>`;
 }
 
 // Ages chart: every finding's lifespan on one year axis, oldest first, so ages compare at a glance.
-const LIFE = { active: 'active', stale: 'stale', ended: 'ended' };
+const LIFE = { active: 'still going', stale: 'gone quiet', ended: 'ended' };
 function agesChart(list) {
   const now = new Date(state.scan.createdAt || Date.now()).getFullYear();
   const known = (y) => y >= 1800 && y <= now;
@@ -554,22 +566,35 @@ function agesChart(list) {
     const state = end < now || f.status === 'dead' ? 'ended' : f.status === 'stale' ? 'stale' : 'active';
     return { end, state, years: Math.max(0, end - f.since) };
   };
+  const yrs = (n) => (n < 1 ? '<1 yr' : `${n} yr${n === 1 ? '' : 's'}`);
+  // The age label sits after the bar; near the right edge it goes inside a wide bar, or before a short one.
+  const yrsLabel = (a, b, text) => {
+    if (b <= 70) return `<span class="age-yrs" style="left:${b}%">${text}</span>`;
+    if (b - a >= 24) return `<span class="age-yrs in" style="right:${100 - b}%">${text}</span>`;
+    return `<span class="age-yrs before" style="right:${100 - a}%">${text}</span>`;
+  };
   const rows = dated.map((f) => {
     const { end, state: st, years } = life(f);
-    const age = years < 1 ? 'under a year' : `about ${years} year${years === 1 ? '' : 's'}`;
-    const tip = `${f.name}: since ~${f.since}${st === 'ended' ? `, until ~${end}` : ''} · ${age}${st === 'ended' ? '' : ' so far'}`;
+    const tip = `${f.name}: since ~${f.since}${st === 'ended' ? `, until ~${end}` : ''} · ${yrs(years)}${st === 'ended' ? '' : ' so far'}`;
     return `<button type="button" class="age-row ${st}" data-i="${f.i}" title="${esc(tip)}">
       <span class="age-name">${f.tier === 'yours' ? '<span class="t-yours">yours</span> ' : ''}${esc(f.name)}</span>
-      <span class="age-plot"><span class="age-bar" style="left:${pos(f.since)}%;width:max(3px,${pos(end) - pos(f.since)}%)"></span>
-        <span class="age-yrs" style="left:${pos(end)}%">${years < 1 ? '<1' : years}y</span></span>
+      <span class="age-plot"><span class="age-bar" style="left:${pos(f.since)}%;width:max(4px,${pos(end) - pos(f.since)}%)"></span>
+        ${yrsLabel(pos(f.since), pos(end), `${yrs(years)}${st === 'ended' ? ' · ended' : ''}`)}</span>
     </button>`;
   }).join('');
-  const present = [...new Set(dated.map((f) => life(f).state))];
+  const lives = dated.map(life);
+  const present = [...new Set(lives.map((l) => l.state))];
+  const oldest = dated[0], newest = dated.at(-1);
+  const ended = lives.filter((l) => l.state === 'ended').length;
+  const takeaway = dated.length === 1
+    ? `<b>${esc(oldest.name)}</b> has been around about ${yrs(life(oldest).years)}.`
+    : `Oldest: <b>${esc(oldest.name)}</b>, ${yrs(life(oldest).years)}. Newest: <b>${esc(newest.name)}</b>, ${yrs(life(newest).years)}.${ended ? ` ${ended} ended.` : ''}`;
   const missing = list.length - dated.length;
   const open = store.get('ages') !== false;
   return `<details class="ages panel-fig" ${open ? 'open' : ''}>
     <summary><b>Ages</b> <span class="hint">how long each has existed, roughly${missing ? ` · ${missing} with no known start` : ''}</span>
       ${present.length > 1 ? `<span class="age-key">${present.map((k) => `<span class="${k}"><i></i>${LIFE[k]}</span>`).join('')}</span>` : ''}</summary>
+    <p class="takeaway">${takeaway}</p>
     <div class="age-chart" style="--n:${dated.length}">
       <div class="age-grid" aria-hidden="true"><span class="age-name"></span><span class="age-plot">
         ${ticks.map((y) => `<span class="tick" style="left:${pos(y)}%"><b>${y}</b></span>`).join('')}
