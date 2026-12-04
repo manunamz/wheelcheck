@@ -1,5 +1,6 @@
 // The static demo (what Netlify serves), in Chromium at phone and desktop sizes: dummy scans load,
-// starting a scan explains the demo, marks stay after a reload, and scan links open directly.
+// starting a scan explains the demo and replays a chosen example, marks stay after a reload, and
+// scan links open directly.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -25,7 +26,7 @@ const SIZES = {
 };
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
-test('desktop: dummy scans load, and starting a scan explains the demo instead', async () => {
+test('desktop: starting a scan explains the demo and offers a replay of an example', async () => {
   const page = await browser.newPage(SIZES.desktop);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -39,7 +40,12 @@ test('desktop: dummy scans load, and starting a scan explains the demo instead',
   await page.waitForSelector('#demo-note[open]');
   assert.equal(await page.getAttribute('#demo-note a', 'href'), 'https://github.com/manunamz/wheelcheck');
   assert.equal(await page.locator('#history .hist').count(), seeded.length, 'no scan was started');
-  await page.click('#demo-note [value=examples]');
+  assert.equal(await page.locator('#demo-note .demo-pick').count(), seeded.length);
+  await page.click('#demo-note .demo-pick[value="d0a10002"]');
+  await page.waitForSelector('.lanes .lane');
+  assert.equal(await page.locator('.lanes .lane').count(), seeded[0].plan.angles.length, 'one lane per angle of the example');
+  await page.waitForSelector('.strip', { timeout: 30000 });
+  assert.match(await page.textContent('#center'), /uptime monitor/);
   await page.waitForSelector('#tab .coverage .cv');
   assert.ok(await page.$('#tab .ages .age-bar'));
 
