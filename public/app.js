@@ -153,6 +153,15 @@ const HOURS = [['weekend', 'a weekend'], ['month', 'a month of evenings'], ['mor
 const MONEY = [['under100', '< $100'], ['under1k', '< $1k'], ['more', 'more']];
 const AUDIENCE = [['self', 'just me'], ['known', 'people I know'], ['free', 'published free'], ['customers', 'customers'], ['org', 'an org / community']];
 
+// Who pays for a scan, by engine. Shown with the spend limit.
+const PAYS = {
+  api: 'It is billed to your Anthropic API key.',
+  cli: "It runs on your Claude Code login: on a Pro or Max plan it uses your plan's usage rather than adding a bill, and the dollars are an estimate at API prices.",
+  fake: 'This server runs the fake engine, so nothing is spent.',
+};
+const spendHelp = (engine) => `The most this scan may spend on Claude: the planner, the researchers searching and reading the web, and the write-up. ${PAYS[engine] ?? ''} If it's reached, the scan stops and keeps what it found; raise the limit and resume. It's checked between steps, so a scan can go over by about one researcher.`;
+const PAYS_SHORT = { api: 'billed to your API key', cli: 'uses your Claude plan', fake: 'free here (fake engine)' };
+const limits = () => state.info?.limits ?? { quick: 5, thorough: 8 };
 const DOMAIN = [['auto', 'auto'], ['software', 'software'], ['physical', 'physical'], ['service', 'service'], ['institutional', 'institutional']];
 const DEPTH = [['quick', 'quick · 3–4'], ['thorough', 'thorough · 5–7']];
 const PARAM_HELP = 'Everything below the idea is optional. Pick, type, or both; where they differ, your words win.';
@@ -170,7 +179,7 @@ const param = (key, help, controls, note, placeholder) => `<div class="param" da
 function compose(prefill) {
   state.scan = null;
   setHints('⌘↵ start · / filter scans · esc blur');
-  const est = state.info?.estimates ?? { quick: [3, 4.5], thorough: [6, 8.5] };
+  const est = state.info?.estimates ?? { quick: [3, 4], thorough: [6, 7.5] };
   center.innerHTML = `
     <form id="compose" class="compose">
       <h1>What do you want to make?</h1>
@@ -188,8 +197,8 @@ function compose(prefill) {
         <div class="params-rule"></div>
         ${param('kind', 'What kind of thing it is. Left on auto, the planner decides.', seg('domain', DOMAIN, 0, true))}
         ${param('depth', 'Quick runs 3–4 researchers; thorough runs 5–7 and digs further.', seg('depth', DEPTH, 0, true))}
-        ${param('cap', 'Spending cap for this scan. It is checked between calls, so a scan can go over by about one researcher.',
-          `<span class="cap">$<input name="maxUsd" type="number" min="1" max="50" step="0.5" value="${state.info?.maxUsd ?? 8}"></span><span class="estimate" id="estimate"></span>`)}
+        ${param('spend limit', spendHelp(state.info?.engine),
+          `<span class="cap">$<input name="maxUsd" type="number" min="1" max="50" step="0.5" aria-label="spend limit in dollars"></span><span class="estimate" id="estimate"></span>`)}
       </div>
       <div class="go-row">
         <p class="param-help" id="param-help"></p>
@@ -267,8 +276,13 @@ function compose(prefill) {
   }
   const showEst = () => {
     const [lo, hi] = est[form.depth.value];
-    $('#estimate').textContent = `≈ $${lo}–${hi} · ~5 min`;
+    $('#estimate').textContent = `typically $${lo}–${hi} · ~5 min · ${PAYS_SHORT[state.info?.engine] ?? ''}`;
   };
+  // The limit follows the depth until you type your own.
+  let ownLimit = false;
+  form.maxUsd.value = limits()[form.depth.value];
+  form.maxUsd.addEventListener('input', () => { ownLimit = true; });
+  form.depth.addEventListener('change', () => { if (!ownLimit) form.maxUsd.value = limits()[form.depth.value]; });
   form.depth.addEventListener('change', showEst);
   showEst();
   help.textContent = PARAM_HELP;
@@ -359,7 +373,7 @@ function paintProgress(scan) {
   const elapsed = Math.round((Date.now() - scan.createdAt) / 1000);
   center.innerHTML = `
     <header class="scan-head">
-      <div><p class="eyebrow">checking · ${money(cost)} of ${money(scan.maxUsd)} cap</p>
+      <div><p class="eyebrow">checking · ${money(cost)} spent of ${money(scan.maxUsd)} limit</p>
         <h1>${esc(plan?.title || 'Planning the search…')}</h1>
         <p class="sub">${esc(plan?.restatement || scan.idea)}</p></div>
       <button class="btn" id="cancel">Cancel</button>
@@ -396,7 +410,7 @@ function paintStopped(scan) {
     </div></header>
     <div class="actions">
       <button class="btn primary" id="resume">Resume <kbd>r</kbd></button>
-      <label class="inline">cap $ <input id="resume-cap" type="number" min="1" max="50" step="0.5" value="${Math.max(scan.maxUsd ?? 8, Math.ceil((scan.costUsd ?? 0) + 4))}"></label>
+      <label class="inline" title="The most this scan may spend on Claude in total, including what it has spent so far">spend limit $ <input id="resume-cap" type="number" min="1" max="50" step="0.5" value="${Math.max(scan.maxUsd ?? 8, Math.ceil((scan.costUsd ?? 0) + 4))}"></label>
       <button class="btn" id="rerun">Edit &amp; rerun <kbd>e</kbd></button>
       <button class="btn danger" id="delete">Delete</button>
     </div>`;
@@ -908,9 +922,13 @@ document.addEventListener('keydown', (e) => {
 api('info').then((info) => {
   state.info = info;
   const engines = { cli: 'claude code cli', api: 'claude api', fake: 'fake engine (no model)' };
-  $('#engine').textContent = `${engines[info.engine] ?? info.engine} · ${info.model} · cap $${info.maxUsd}/scan`;
+  $('#engine').textContent = `${engines[info.engine] ?? info.engine} · ${info.model} · spend limit $${info.limits.quick} quick / $${info.limits.thorough} thorough`;
+  // The form may have drawn before this arrived: refresh its limit, estimate and who-pays note.
   const form = $('#compose');
-  if (form) form.maxUsd.value = info.maxUsd;
+  if (form) {
+    form.depth.dispatchEvent(new Event('change'));
+    form.maxUsd.closest('.param').dataset.help = spendHelp(info.engine);
+  }
 });
 loadHistory();
 route();

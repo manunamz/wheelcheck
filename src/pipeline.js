@@ -9,7 +9,7 @@ const DEPTHS = {
 };
 
 // Rough, from saved scans: quick ≈ $2.8–3.1, thorough ≈ $6.8. Shown before starting.
-export const ESTIMATES = { quick: [3, 4.5], thorough: [6, 8.5] };
+export const ESTIMATES = { quick: [3, 4], thorough: [6, 7.5] };
 const SYNTH_RESERVE = 0.6;
 
 const WORTH_TEXT = {

@@ -13,7 +13,11 @@ const PUBLIC = join(here, '..', 'public');
 const DATA = process.env.EXIST_DATA || join(here, '..', 'data', 'scans');
 const PORT = Number(process.env.PORT || 4317);
 const MODEL = process.env.EXIST_MODEL || '';
-const MAX_USD = Number(process.env.EXIST_MAX_USD || 8);
+// Default spend limit per scan, by depth: a little above what each typically costs (quick ≈ $3, thorough ≈ $7).
+// EXIST_MAX_USD sets one limit for both.
+const LIMITS = process.env.EXIST_MAX_USD
+  ? { quick: Number(process.env.EXIST_MAX_USD), thorough: Number(process.env.EXIST_MAX_USD) }
+  : { quick: 5, thorough: 8 };
 
 // Engine: the Claude API when a key is configured, else the local Claude Code CLI.
 const engineName = process.env.EXIST_ENGINE || (process.env.ANTHROPIC_API_KEY ? 'api' : 'cli');
@@ -126,7 +130,7 @@ async function handle(req, res) {
 
   if (isApi) switch (key) {
     case 'GET info':
-      return send(res, 200, { engine: engineName, model: MODEL || 'default', estimates: ESTIMATES, maxUsd: MAX_USD });
+      return send(res, 200, { engine: engineName, model: MODEL || 'default', estimates: ESTIMATES, limits: LIMITS });
 
     case 'GET scans': {
       const files = (await readdir(DATA)).filter((f) => f.endsWith('.json'));
@@ -139,7 +143,7 @@ async function handle(req, res) {
       if (!idea?.trim()) return send(res, 400, { error: 'idea is required' });
       const scan = {
         id: randomUUID().slice(0, 8), idea: idea.trim(), domain, depth, intake, known: parseGiven(known),
-        maxUsd: Math.min(Number(maxUsd) || MAX_USD, 50),
+        maxUsd: Math.min(Number(maxUsd) || LIMITS[depth] || LIMITS.quick, 50),
         engine: engineName, status: 'running', createdAt: Date.now(), events: [], costUsd: 0,
       };
       await save(scan);
@@ -223,4 +227,4 @@ createServer((req, res) => handle(req, res).catch((err) => send(res, 500, { erro
     console.error(`Port ${PORT} is already in use. Is exist (or something else) already running there?\nStop it, or start on another port: PORT=4330 yarn start`);
     process.exit(1);
   })
-  .listen(PORT, '127.0.0.1', () => console.log(`exist → http://localhost:${PORT}  (engine: ${engineName}, cap: $${MAX_USD}/scan)`));
+  .listen(PORT, '127.0.0.1', () => console.log(`exist → http://localhost:${PORT}  (engine: ${engineName}, spend limit: $${LIMITS.quick} quick / $${LIMITS.thorough} thorough)`));

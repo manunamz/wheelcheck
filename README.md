@@ -21,7 +21,7 @@ yarn install
 yarn start           # → http://localhost:4317
 ```
 
-Scans run on your local `claude` login (Claude Code) by default, or on the Claude API if `ANTHROPIC_API_KEY` is set. They cost real money: past scans ran about $3 (quick) and $7 (thorough), and took around 5 minutes. Settings go in `.env` (see `.env.example`) or your shell.
+Scans run on your local `claude` login (Claude Code) by default, or on the Claude API if `ANTHROPIC_API_KEY` is set. Each scan spends money on Claude: the researchers search and read a lot of web pages. Past scans ran about $3 (quick) and $7 (thorough) and took around 5 minutes. With an API key that's billed to your Anthropic account; on a Claude Pro or Max login it uses your plan's usage instead, and the dollars are an estimate. Every scan has a **spend limit** ($5 quick, $8 thorough by default, changeable per scan): if it's reached, the scan stops and keeps what it found, and you can raise the limit and resume. Settings go in `.env` (see `.env.example`) or your shell.
 
 ### Try it without a model
 
@@ -84,7 +84,7 @@ plan ──► researcher × 3–7 (parallel, web search + fetch) ──► weig
 | variable | default | |
 |---|---|---|
 | `EXIST_ENGINE` | `api` if `ANTHROPIC_API_KEY` is set, else `cli` | `cli`, `api` or `fake` |
-| `EXIST_MAX_USD` | `8` | default spending cap per scan (adjustable per scan). It's checked between calls, so a scan can overshoot by about one researcher. |
+| `EXIST_MAX_USD` | `5` quick, `8` thorough | default spend limit per scan: the most one scan may spend on Claude (adjustable per scan). It's checked between calls, so a scan can go over by about one researcher. |
 | `EXIST_MODEL` | engine default | model override |
 | `PORT` | `4317` | |
 | `EXIST_DATA` | `data/scans` | where scans are saved |
