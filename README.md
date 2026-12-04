@@ -29,7 +29,9 @@ Scans run on your local `claude` login (Claude Code) by default, or on the Claud
 yarn demo            # → http://localhost:4316
 ```
 
-This runs the app on dummy data: eight made-up ideas, covering software, an AI app, physical products, a service, a civic need and a kids' game. Start a scan and it replays the voice-memo idea with no model and no cost. `yarn demo:record` re-records `media/demo.mp4` and `media/demo.webp` from it (needs `ffmpeg` and `img2webp`).
+This builds and serves the static demo, the same one Netlify hosts. It runs entirely in the browser on made-up scans: a self-hosted uptime monitor, local-first notes with git sync, a shell-history runbook CLI, a prompt eval harness, a kid's-drawings storybook, a fridge-photo meal planner, a bakery chatbot, a fold-flat climbing rack and a neighborhood tool library. Starting a scan replays a recorded run of the pipeline for the voice-memo idea, with no model and no cost, and your marks and decisions stay in your browser.
+
+`yarn build` writes it to `dist/` (what `netlify.toml` publishes). `yarn demo:record` re-records `media/demo.mp4` and `media/demo.webp` from it (needs `ffmpeg` and `img2webp`).
 
 ## Use
 
@@ -78,7 +80,7 @@ plan ──► researcher × 3–7 (parallel, web search + fetch) ──► weig
 - `src/schemas.js`: the strict JSON schema each stage must return.
 - `src/engines/`: `cli` runs `claude -p` with only web search and fetch, in an empty temp dir with no settings, hooks or MCP. `api` uses the Claude API's server-side web tools. `fake` fills the schemas with placeholders, for tests.
 - `public/`: the workbench, as plain HTML, CSS and JS with no build step. Settings (theme, last tab, draft, "about you") are kept in one versioned `localStorage` record, which can be reset from the new-scan screen.
-- `demo/`: the dummy scans (`ideas.js`), the no-model demo server (`serve.js`) and the video recorder (`record.js`).
+- `demo/`: the static demo. `ideas.js` holds the dummy scans; `build.js` records one run of the pipeline on the fake engine and writes `dist/`; `shim.js` stands in for the server in the browser and replays that run; `serve.js` serves `dist/` locally; `record.js` records the video.
 - `docs/idea-evaluation.md`: the research behind the questions, bands and gates, with sources.
 
 | variable | default | |
@@ -95,9 +97,10 @@ plan ──► researcher × 3–7 (parallel, web search + fetch) ──► weig
 ```sh
 yarn test            # unit tests, plus the server on the fake engine
 yarn test:e2e        # Playwright, at phone and desktop sizes
+yarn test:demo       # Playwright on the static demo
 ```
 
-Neither calls a model or costs anything. `SHOTS=<dir> yarn test:e2e` saves a screenshot of each step.
+None of them calls a model or costs anything. `SHOTS=<dir> yarn test:e2e` saves a screenshot of each step.
 
 ## Data sources
 
