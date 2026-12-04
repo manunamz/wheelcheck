@@ -106,6 +106,12 @@ async function shot(name, speed, fn) {
 
 // Move the cursor smoothly to an element and click it.
 async function click(locator, { steps = 18, hold = 220 } = {}) {
+  // Off-screen (the form is taller than the frame): glide it into view first.
+  const visible = await locator.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  if (!visible) {
+    await locator.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    await pause(700);
+  }
   const box = await locator.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps });
   await pause(120);
@@ -157,6 +163,19 @@ await shot('4-verdict', 1, async () => {
   await pause(1500);
 });
 
+await shot('5-coverage', 1, async () => {
+  await caption('Am I reinventing it?', 'Each part of the idea, against the closest finds');
+  await page.locator('#tab .coverage').evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  await pause(700);
+  const open = page.locator('#tab .cov .gap-tag').first();
+  const box = await open.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 22 });
+  await pause(1600);
+  const cell = await page.locator('#tab .cov tbody tr:last-child td[data-i]').last().boundingBox();
+  await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height / 2, { steps: 18 });
+  await pause(1400);
+});
+
 await shot('5-findings', 1.1, async () => {
   await caption("What's out there", 'And whether a researcher actually read the page');
   await click(page.locator('#tab .grid tbody tr').nth(1), { steps: 20, hold: 900 });
@@ -174,7 +193,7 @@ await shot('6-test', 1.15, async () => {
 });
 
 await shot('7-spread', 1.15, async () => {
-  await caption('Any kind of idea', 'Gear racks, bike repair, tool libraries, board games');
+  await caption('Any kind of idea', 'Dev tools, AI side projects, physical things, community needs');
   await page.mouse.move(110, 200, { steps: 20 });
   await pause(500);
   await click(page.locator('.hist', { hasText: 'uptime' }), { steps: 14, hold: 1400 });
