@@ -40,7 +40,7 @@ const overlay = () => {
     cursor.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2l14 9-6 1.5L8 19z" fill="#fff" stroke="#0f161c" stroke-width="1.5" stroke-linejoin="round"/></svg>';
     const caption = Object.assign(document.createElement('div'), { id: 'demo-caption' });
     const end = Object.assign(document.createElement('div'), { id: 'demo-end' });
-    end.innerHTML = '<div><img src="/favicon.svg" alt=""><h1>exist?</h1><p>Does it exist yet? Is it worth the energy?</p><small>Software, physical products, services, and more · github.com/manunamz/exist</small></div>';
+    end.innerHTML = '<div><img src="/favicon.svg" alt=""><h1>wheelcheck</h1><p>Am I reinventing the wheel? Is it worth the energy?</p><small>Software, physical products, services, and more · github.com/manunamz/wheelcheck</small></div>';
     document.body.append(style, cursor, caption, end);
     const pos = JSON.parse(sessionStorage.getItem('demo-cursor') || '[640,360]');
     cursor.style.left = `${pos[0]}px`; cursor.style.top = `${pos[1]}px`;
@@ -123,7 +123,7 @@ await pause(400);
 
 await shot('1-title', 1, async () => {
   await pause(500);
-  await caption('exist?', 'Does it exist yet? Is it worth the energy?');
+  await caption('wheelcheck', 'Am I reinventing the wheel? Is it worth the energy?');
   await pause(2600);
 });
 

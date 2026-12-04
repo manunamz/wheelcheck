@@ -1,5 +1,5 @@
 {
-  "name": "@manunamz/exist",
+  "name": "@manunamz/wheelcheck",
   "version": "0.0.0",
   "description": "Does it exist yet? Is it worth the energy? Agents search for prior art and help you decide whether to bring an idea into existence.",
   "type": "module",

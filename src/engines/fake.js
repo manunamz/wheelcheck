@@ -1,19 +1,19 @@
 // No model: fills each stage's schema with placeholder values. For tests and interface work.
-// EXIST_FAKE_MS slows each call down; EXIST_FAKE_FAIL=research makes every researcher fail.
-// EXIST_FAKE_SCRIPT=file.json replays a scripted scan instead ({ plan, research: [...], report }),
+// WHEELCHECK_FAKE_MS slows each call down; WHEELCHECK_FAKE_FAIL=research makes every researcher fail.
+// WHEELCHECK_FAKE_SCRIPT=file.json replays a scripted scan instead ({ plan, research: [...], report }),
 // with each researcher's queries and opened pages streamed as activity. Used for the demo video.
 import { readFileSync } from 'node:fs';
 
 export const name = 'fake';
 
-const script = process.env.EXIST_FAKE_SCRIPT ? JSON.parse(readFileSync(process.env.EXIST_FAKE_SCRIPT, 'utf8')) : null;
+const script = process.env.WHEELCHECK_FAKE_SCRIPT ? JSON.parse(readFileSync(process.env.WHEELCHECK_FAKE_SCRIPT, 'utf8')) : null;
 let researcher = 0;
 
 export async function run({ schema, web, onEvent, signal }) {
-  const ms = Number(process.env.EXIST_FAKE_MS || 0);
+  const ms = Number(process.env.WHEELCHECK_FAKE_MS || 0);
   if (script) return replay(schema, ms, onEvent, signal);
   if (web) {
-    if (process.env.EXIST_FAKE_FAIL === 'research') throw new Error('fake researcher failure');
+    if (process.env.WHEELCHECK_FAKE_FAIL === 'research') throw new Error('fake researcher failure');
     onEvent?.({ kind: 'search', text: 'fake search for prior art' });
     await sleep(ms / 2, signal);
     onEvent?.({ kind: 'fetch', text: 'https://example.com/one' });

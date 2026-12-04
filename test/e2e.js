@@ -10,14 +10,14 @@ import { chromium } from 'playwright';
 
 const PORT = 4318;
 const base = `http://localhost:${PORT}`;
-const data = mkdtempSync(join(tmpdir(), 'exist-e2e-'));
+const data = mkdtempSync(join(tmpdir(), 'wheelcheck-e2e-'));
 const SHOTS = process.env.SHOTS;
 let server;
 let browser;
 
 before(async () => {
   server = spawn('node', ['src/server.js'], {
-    env: { ...process.env, PORT, EXIST_ENGINE: 'fake', EXIST_DATA: data, EXIST_FAKE_MS: '150' },
+    env: { ...process.env, PORT, WHEELCHECK_ENGINE: 'fake', WHEELCHECK_DATA: data, WHEELCHECK_FAKE_MS: '150' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((r) => server.stdout.once('data', r));
@@ -92,7 +92,7 @@ for (const size of ['phone', 'desktop']) {
     // Share falls back to the clipboard where there is no share sheet.
     await page.evaluate(() => { delete Navigator.prototype.share; });
     await tap('#share-btn');
-    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Checked with exist\?/);
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Checked with wheelcheck/);
 
     // Scans list: a drawer on the phone, always visible on desktop.
     if (size === 'phone') {

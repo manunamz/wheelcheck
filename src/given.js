@@ -42,7 +42,7 @@ export async function resolveGiven(urls, { lookup = true, signal } = {}) {
     try {
       const res = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}`, {
         headers: {
-          accept: 'application/vnd.github+json', 'user-agent': 'exist',
+          accept: 'application/vnd.github+json', 'user-agent': 'wheelcheck',
           ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
         },
         signal: AbortSignal.any([AbortSignal.timeout(8000), ...(signal ? [signal] : [])]),

@@ -30,9 +30,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@manunamz/exist@workspace:.":
+"@manunamz/wheelcheck@workspace:.":
   version: 0.0.0-use.local
-  resolution: "@manunamz/exist@workspace:."
+  resolution: "@manunamz/wheelcheck@workspace:."
   dependencies:
     "@anthropic-ai/sdk": "npm:^1.12.0"
     playwright: "npm:^1.61.0"

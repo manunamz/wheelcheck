@@ -1,10 +1,10 @@
-# <img src="logo/logo.svg" width="32" height="32" alt="" align="top"> exist?
+# <img src="logo/logo.svg" width="32" height="32" alt="" align="top"> wheelcheck
 
 [![underhood: mech and magic](https://underhood-badge.netlify.app/badges/fully-loaded.svg)](https://underhood-badge.netlify.app)
 
 [![Demo: the new-scan screen; typing a voice-memo app idea and picking what would make it worth it; three researchers searching in parallel; the result, with a move of “adapt”, bands for exists and for-you, and gates; clicking through findings and marking one as already known; the verdict tab with the cheapest test; then switching between other scans in the sidebar (a radiator plant ledge, a neighborhood tool library). All ideas, products and links shown are dummy data, and the scan is replayed without a model.](media/demo.webp)](media/demo.mp4)
 
-*Does it exist yet? Is it worth the energy?*
+*Am I reinventing the wheel? Is it worth the energy?*
 
 **Works for software, physical products, services, institutional needs, and more!**
 
@@ -83,11 +83,11 @@ plan ──► researcher × 3–7 (parallel, web search + fetch) ──► weig
 
 | variable | default | |
 |---|---|---|
-| `EXIST_ENGINE` | `api` if `ANTHROPIC_API_KEY` is set, else `cli` | `cli`, `api` or `fake` |
-| `EXIST_MAX_USD` | `5` quick, `8` thorough | default spend limit per scan: the most one scan may spend on Claude (adjustable per scan). It's checked between calls, so a scan can go over by about one researcher. |
-| `EXIST_MODEL` | engine default | model override |
+| `WHEELCHECK_ENGINE` | `api` if `ANTHROPIC_API_KEY` is set, else `cli` | `cli`, `api` or `fake` |
+| `WHEELCHECK_MAX_USD` | `5` quick, `8` thorough | default spend limit per scan: the most one scan may spend on Claude (adjustable per scan). It's checked between calls, so a scan can go over by about one researcher. |
+| `WHEELCHECK_MODEL` | engine default | model override |
 | `PORT` | `4317` | |
-| `EXIST_DATA` | `data/scans` | where scans are saved |
+| `WHEELCHECK_DATA` | `data/scans` | where scans are saved |
 | `GITHUB_TOKEN` | none | optional; raises the GitHub lookup limit for repos you list as already known (60 an hour without one) |
 
 ## Test

@@ -9,14 +9,14 @@ import { join } from 'node:path';
 
 const PORT = 4319;
 const base = `http://localhost:${PORT}`;
-const data = mkdtempSync(join(tmpdir(), 'exist-server-'));
+const data = mkdtempSync(join(tmpdir(), 'wheelcheck-server-'));
 let server;
 
 async function start(env = {}) {
   server?.kill();
   if (server) await new Promise((r) => server.once('exit', r));
   server = spawn('node', ['src/server.js'], {
-    env: { ...process.env, PORT, EXIST_ENGINE: 'fake', EXIST_DATA: data, EXIST_FAKE_MS: '0', EXIST_FAKE_FAIL: '', ...env },
+    env: { ...process.env, PORT, WHEELCHECK_ENGINE: 'fake', WHEELCHECK_DATA: data, WHEELCHECK_FAKE_MS: '0', WHEELCHECK_FAKE_FAIL: '', ...env },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((r) => server.stdout.once('data', r));
@@ -86,7 +86,7 @@ test('marks, decision and outcome are saved; done scans do not resume', async ()
 });
 
 test('failed researchers are kept as failed, and resuming retries just them', async () => {
-  await start({ EXIST_FAKE_FAIL: 'research' });
+  await start({ WHEELCHECK_FAKE_FAIL: 'research' });
   const { id } = await (await post('scans', { idea: 'everyone fails' })).json();
   const failed = await finish(id);
   assert.equal(failed.status, 'failed');

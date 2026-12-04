@@ -10,18 +10,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 // Settings from .env, if there is one (see .env.example); the shell's own variables win.
 try { process.loadEnvFile(join(here, '..', '.env')); } catch {}
 const PUBLIC = join(here, '..', 'public');
-const DATA = process.env.EXIST_DATA || join(here, '..', 'data', 'scans');
+const DATA = process.env.WHEELCHECK_DATA || join(here, '..', 'data', 'scans');
 const PORT = Number(process.env.PORT || 4317);
-const MODEL = process.env.EXIST_MODEL || '';
+const MODEL = process.env.WHEELCHECK_MODEL || '';
 // Default spend limit per scan, by depth: a little above what each typically costs (quick ≈ $3, thorough ≈ $7).
-// EXIST_MAX_USD sets one limit for both.
-const LIMITS = process.env.EXIST_MAX_USD
-  ? { quick: Number(process.env.EXIST_MAX_USD), thorough: Number(process.env.EXIST_MAX_USD) }
+// WHEELCHECK_MAX_USD sets one limit for both.
+const LIMITS = process.env.WHEELCHECK_MAX_USD
+  ? { quick: Number(process.env.WHEELCHECK_MAX_USD), thorough: Number(process.env.WHEELCHECK_MAX_USD) }
   : { quick: 5, thorough: 8 };
 
 // Engine: the Claude API when a key is configured, else the local Claude Code CLI.
-const engineName = process.env.EXIST_ENGINE || (process.env.ANTHROPIC_API_KEY ? 'api' : 'cli');
-if (!['api', 'cli', 'fake'].includes(engineName)) throw new Error(`EXIST_ENGINE must be api, cli or fake, not ${engineName}`);
+const engineName = process.env.WHEELCHECK_ENGINE || (process.env.ANTHROPIC_API_KEY ? 'api' : 'cli');
+if (!['api', 'cli', 'fake'].includes(engineName)) throw new Error(`WHEELCHECK_ENGINE must be api, cli or fake, not ${engineName}`);
 const engine = await import(`./engines/${engineName}.js`);
 
 await mkdir(DATA, { recursive: true });
@@ -224,7 +224,7 @@ async function handle(req, res) {
 createServer((req, res) => handle(req, res).catch((err) => send(res, 500, { error: err.message })))
   .on('error', (err) => {
     if (err.code !== 'EADDRINUSE') throw err;
-    console.error(`Port ${PORT} is already in use. Is exist (or something else) already running there?\nStop it, or start on another port: PORT=4330 yarn start`);
+    console.error(`Port ${PORT} is already in use. Is wheelcheck (or something else) already running there?\nStop it, or start on another port: PORT=4330 yarn start`);
     process.exit(1);
   })
-  .listen(PORT, '127.0.0.1', () => console.log(`exist → http://localhost:${PORT}  (engine: ${engineName}, spend limit: $${LIMITS.quick} quick / $${LIMITS.thorough} thorough)`));
+  .listen(PORT, '127.0.0.1', () => console.log(`wheelcheck → http://localhost:${PORT}  (engine: ${engineName}, spend limit: $${LIMITS.quick} quick / $${LIMITS.thorough} thorough)`));

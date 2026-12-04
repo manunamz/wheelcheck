@@ -15,14 +15,15 @@ const ago = (t) => {
   return `${Math.floor(s / 86400)}d`;
 };
 // Settings live in one versioned record, so a format change can migrate old saves instead of wiping them.
-const SETTINGS_KEY = 'exist:settings';
+const SETTINGS_KEY = 'wheelcheck:settings';
 const SETTINGS_VERSION = 1;
 const settings = loadSettings();
 function loadSettings() {
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch {}
+  // Earlier names of the app: prior, then exist?. A record saved under exist? carries over as is.
+  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem('exist:settings')); } catch {}
   if (saved?.v === SETTINGS_VERSION) return saved;
-  // v0: loose keys from before settings were versioned, including the app's old name.
+  // v0: loose keys from before settings were versioned.
   const old = (k) => { try { return localStorage.getItem(`exist:${k}`) || localStorage.getItem(`prior:${k}`) || ''; } catch { return ''; } };
   return { v: SETTINGS_VERSION, theme: old('theme') || 'auto', tab: old('tab') || 'findings', context: old('context'), draft: old('draft') };
 }
@@ -35,7 +36,7 @@ const store = {
 };
 function resetSettings() {
   if (!confirm('Reset saved settings (theme, last tab, draft, “about you”)? Your scans are kept.')) return;
-  try { for (const k of Object.keys(localStorage)) if (/^(exist|prior):/.test(k)) localStorage.removeItem(k); } catch {}
+  try { for (const k of Object.keys(localStorage)) if (/^(wheelcheck|exist|prior):/.test(k)) localStorage.removeItem(k); } catch {}
   location.reload();
 }
 const api = (path, opts = {}) => fetch(`/api/${path}`, {
@@ -852,14 +853,14 @@ applyTheme(new URLSearchParams(location.search).get('theme') || store.get('theme
 // Share the open scan's bottom line: the share sheet where there is one, else the clipboard.
 async function share() {
   const s = state.scan, r = s?.report;
-  const title = r?.title ?? s?.plan?.title ?? 'exist?';
+  const title = r?.title ?? s?.plan?.title ?? 'wheelcheck';
   const text = r ? [
     r.headline,
     r.mode?.move ? `Move: ${MODE_TEXT[r.mode.move]}${r.mode.target ? ` (${r.mode.target})` : ''}` : '',
     `Exists: ${LABEL[r.exists.band] ?? r.exists.band} · For you: ${LABEL[r.forSelf.band] ?? r.forSelf.band}`,
     `Closest: ${r.landscape.slice(0, 3).map((f) => f.name).join('; ')}`,
-    'Checked with exist? (does it exist yet? is it worth the energy?)',
-  ].filter(Boolean).join('\n') : 'exist? Does it exist yet? Is it worth the energy?';
+    'Checked with wheelcheck (am I reinventing the wheel? is it worth the energy?)',
+  ].filter(Boolean).join('\n') : 'wheelcheck: am I reinventing the wheel? Is it worth the energy?';
   if (navigator.share) {
     try { await navigator.share({ title, text, url: location.href }); } catch {}
     return;

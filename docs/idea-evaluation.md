@@ -1,6 +1,6 @@
 # What to ask of a new idea before making it
 
-Research for exist (then called prior), 2026-11-22. Section 4 was implemented on 2026-12-01; see the README.
+Research for wheelcheck (then called prior, later exist?), 2026-11-22. Section 4 was implemented on 2026-12-01; see the README.
 
 ## Short version
 

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const BIN = process.env.EXIST_CLAUDE_BIN || 'claude';
+const BIN = process.env.WHEELCHECK_CLAUDE_BIN || 'claude';
 
 export const name = 'cli';
 
@@ -27,7 +27,7 @@ export function run({ system, prompt, schema, web, model, effort, maxUsd, onEven
   if (maxUsd) args.push('--max-budget-usd', maxUsd.toFixed(2));
 
   // Empty cwd so the agent never picks up a project's CLAUDE.md or files.
-  const cwd = mkdtempSync(join(tmpdir(), 'exist-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'wheelcheck-'));
 
   return new Promise((resolve, reject) => {
     const child = spawn(BIN, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
