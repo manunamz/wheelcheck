@@ -159,9 +159,10 @@ const PAYS = {
   api: 'It is billed to your Anthropic API key.',
   cli: "It runs on your Claude Code login: on a Pro or Max plan it uses your plan's usage rather than adding a bill, and the dollars are an estimate at API prices.",
   fake: 'This server runs the fake engine, so nothing is spent.',
+  demo: 'This is the demo: nothing is spent, and every scan replays one recorded scan of the example idea.',
 };
 const spendHelp = (engine) => `The most this scan may spend on Claude: the planner, the researchers searching and reading the web, and the write-up. ${PAYS[engine] ?? ''} If it's reached, the scan stops and keeps what it found; raise the limit and resume. It's checked between steps, so a scan can go over by about one researcher.`;
-const PAYS_SHORT = { api: 'billed to your API key', cli: 'uses your Claude plan', fake: 'free here (fake engine)' };
+const PAYS_SHORT = { api: 'billed to your API key', cli: 'uses your Claude plan', fake: 'free here (fake engine)', demo: 'demo: replays a recorded scan, free' };
 const limits = () => state.info?.limits ?? { quick: 5, thorough: 8 };
 const DOMAIN = [['auto', 'auto'], ['software', 'software'], ['physical', 'physical'], ['service', 'service'], ['institutional', 'institutional']];
 const DEPTH = [['quick', 'quick'], ['thorough', 'thorough']];
@@ -588,7 +589,8 @@ function agesChart(list) {
   for (let y = Math.ceil(from / step) * step; y < now; y += step) if (pos(y) > 18 && pos(y) < 85) ticks.push(y);
   const life = (f) => {
     const end = known(f.until) && f.until >= f.since ? f.until : now;
-    const state = end < now || f.status === 'dead' ? 'ended' : f.status === 'stale' ? 'stale' : 'active';
+    // Gone quiet (stale) is not the same as ended, even when the bar stops short of now.
+    const state = f.status === 'stale' ? 'stale' : f.status === 'dead' || end < now ? 'ended' : 'active';
     return { end, state, years: Math.max(0, end - f.since) };
   };
   const yrs = (n) => (n < 1 ? '<1 yr' : `${n} yr${n === 1 ? '' : 's'}`);
@@ -600,11 +602,11 @@ function agesChart(list) {
   };
   const rows = dated.map((f) => {
     const { end, state: st, years } = life(f);
-    const tip = `${f.name}: since ~${f.since}${st === 'ended' ? `, until ~${end}` : ''} · ${yrs(years)}${st === 'ended' ? '' : ' so far'}`;
+    const tip = `${f.name}: since ~${f.since}${end < now ? `, until ~${end}` : ''} · ${yrs(years)}${end < now ? '' : ' so far'}`;
     return `<button type="button" class="age-row ${st}" data-i="${f.i}" title="${esc(tip)}">
       <span class="age-name">${f.tier === 'yours' ? '<span class="t-yours">yours</span> ' : ''}${esc(f.name)}</span>
       <span class="age-plot"><span class="age-bar" style="left:${pos(f.since)}%;width:max(4px,${pos(end) - pos(f.since)}%)"></span>
-        ${yrsLabel(pos(f.since), pos(end), `${yrs(years)}${st === 'ended' ? ' · ended' : ''}`)}</span>
+        ${yrsLabel(pos(f.since), pos(end), `${yrs(years)}${st === 'ended' ? ' · ended' : st === 'stale' && end < now ? ' · then quiet' : ''}`)}</span>
     </button>`;
   }).join('');
   const lives = dated.map(life);
@@ -932,8 +934,8 @@ document.addEventListener('keydown', (e) => {
 
 api('info').then((info) => {
   state.info = info;
-  const engines = { cli: 'claude code cli', api: 'claude api', fake: 'fake engine (no model)' };
-  $('#engine').textContent = `${engines[info.engine] ?? info.engine} · ${info.model} · spend limit $${info.limits.quick} quick / $${info.limits.thorough} thorough`;
+  const engines = { cli: 'claude code cli', api: 'claude api', fake: 'fake engine (no model)', demo: 'demo · dummy data, no model' };
+  $('#engine').textContent = `${engines[info.engine] ?? info.engine}${info.model ? ` · ${info.model}` : ''} · spend limit $${info.limits.quick} quick / $${info.limits.thorough} thorough`;
   // The form may have drawn before this arrived: refresh its limit, estimate and who-pays note.
   const form = $('#compose');
   if (form) {

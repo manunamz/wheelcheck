@@ -1,38 +1,42 @@
-// Runs wheelcheck on dummy data with no model: seven finished scans in the sidebar, and a scripted
-// scan (the voice-memo idea) that replays when you start one. `yarn demo` → http://localhost:4316
-import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+// Builds the static demo and serves it the way Netlify does: dummy scans, no model, no cost.
+// `yarn demo` → http://localhost:4316
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { live, seeded } from './ideas.js';
+import { build } from './build.js';
+import { live } from './ideas.js';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEMO_PORT = Number(process.env.PORT || 4316);
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
+};
 
-export async function serveDemo({ port = DEMO_PORT, fakeMs = 700, quiet = false } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'wheelcheck-demo-'));
-  const data = join(dir, 'scans');
-  mkdirSync(data);
-  for (const s of seeded) writeFileSync(join(data, `${s.id}.json`), JSON.stringify(s, null, 2));
-  const script = join(dir, 'live.json');
-  writeFileSync(script, JSON.stringify({ plan: live.plan, research: live.research, report: live.report }));
-
-  const server = spawn('node', ['src/server.js'], {
-    cwd: root,
-    env: { ...process.env, PORT: String(port), WHEELCHECK_ENGINE: 'fake', WHEELCHECK_DATA: data, WHEELCHECK_FAKE_SCRIPT: script, WHEELCHECK_FAKE_MS: String(fakeMs) },
-    stdio: ['ignore', 'pipe', quiet ? 'ignore' : 'inherit'],
+// out: where to build (default dist/); tests build somewhere temporary.
+export async function serveDemo({ port = DEMO_PORT, out, quiet = false } = {}) {
+  const dist = await build({ out, quiet });
+  const server = createServer(async (req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    // Like the _redirects rule: anything that isn't a file is the app.
+    const file = extname(path) ? join(dist, path) : join(dist, 'index.html');
+    if (!file.startsWith(dist)) return res.writeHead(400).end();
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
+    } catch {
+      res.writeHead(404).end('not found');
+    }
   });
-  await new Promise((resolve, reject) => {
-    server.stdout.once('data', resolve);
-    server.once('exit', (code) => reject(new Error(`demo server exited (${code})`)));
-  });
-  const stop = () => { server.kill(); rmSync(dir, { recursive: true, force: true }); };
-  return { url: `http://localhost:${port}`, live, stop };
+  await new Promise((resolve, reject) => server.once('error', reject).listen(port, '127.0.0.1', resolve));
+  return { url: `http://localhost:${port}`, live, stop: () => server.close() };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { url, live: idea, stop } = await serveDemo();
-  console.log(`wheelcheck demo → ${url}  (dummy data, no model; start a scan to replay “${idea.report.title}”)`);
-  process.on('SIGINT', () => { stop(); process.exit(0); });
+  const { url } = await serveDemo().catch((err) => {
+    if (err.code === 'EADDRINUSE') console.error(`Port ${DEMO_PORT} is already in use. Start on another port: PORT=4330 yarn demo`);
+    else console.error(err);
+    process.exit(1);
+  });
+  console.log(`wheelcheck demo → ${url}  (dummy data, no model; starting a scan replays “${live.report.title}”)`);
 }

@@ -1,0 +1,13 @@
+# The static demo: dummy scans and a recorded replay, no model and no cost (demo/build.js).
+[build]
+  command = "node demo/build.js"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

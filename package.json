@@ -1,7 +1,7 @@
 {
   "name": "@manunamz/wheelcheck",
   "version": "0.0.0",
-  "description": "Does it exist yet? Is it worth the energy? Agents search for prior art and help you decide whether to bring an idea into existence.",
+  "description": "Am I reinventing the wheel? Agents search for what already exists and help you decide whether an idea is worth making.",
   "type": "module",
   "private": true,
   "author": "manunamz",
@@ -13,10 +13,12 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "build": "node demo/build.js",
     "test": "node --test \"test/*.test.js\"",
     "test:e2e": "node --test test/e2e.js",
     "demo": "node demo/serve.js",
-    "demo:record": "node demo/record.js"
+    "demo:record": "node demo/record.js",
+    "test:demo": "node --test test/demo.e2e.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0"
