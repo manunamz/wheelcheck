@@ -73,6 +73,7 @@ export const EXISTS_BANDS = ['none-found', 'traces', 'partly', 'mostly', 'thorou
 export const SELF_BANDS = ['no', 'lean-no', 'depends', 'lean-yes', 'yes'];
 export const LADDER = ['none-seen', 'complaints', 'workarounds', 'paying-for-substitutes', 'commitments'];
 export const MODES = ['use', 'adapt', 'contribute', 'probe', 'build', 'wait', 'drop'];
+export const COVERS = ['yes', 'partly', 'no'];
 export const GATES = [
   'harm', 'prohibited', 'affordable-loss', 'access', 'rights', 'hard-part', 'stewardship', 'adopters', 'want',
 ];
@@ -145,14 +146,20 @@ export const REPORT = obj({
     stopRule: str('What result would mean stop'),
   }),
   meaning: str('Reflect the person\'s own words about why this matters back to them, in one or two sentences. Never score it. Empty if they said nothing'),
+  parts: arr(obj({
+    name: str('2-5 words, e.g. "Holds calendar time"'),
+    detail: str('One short sentence on what this part has to do'),
+  }), 'The 3-7 core parts the idea needs in order to do its job, as the person described it. Used to show what existing things already cover'),
   landscape: arr(obj({
     ...FINDING_FIELDS,
     tier: oneOf(['direct', 'adjacent', 'substitute'], 'direct = same thing; adjacent = overlapping; substitute = different way of doing the same job'),
+    covers: arr(oneOf(COVERS), 'One entry per part, in the same order as "parts": does this thing already do that part?'),
   }), 'Deduplicated prior art, most similar first'),
   given: arr(obj({
     url: str('The URL exactly as the person gave it'),
     similarity: int('0-100: how closely it matches the idea as stated'),
     gaps: str('What it does not do that the idea does. Empty string if none'),
+    covers: arr(oneOf(COVERS), 'One entry per part, in the same order as "parts"'),
   }), 'One entry per solution the person listed as already known, in the same order. Empty if they listed none'),
   merged: str('One sentence on how raw findings were merged or dropped, with counts'),
   gaps: arr(obj({

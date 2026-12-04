@@ -15,6 +15,30 @@ const SINCE = {
 };
 const UNTIL = { 'Walkthought (discontinued)': 2024 };
 
+// The idea's core parts per scan, and which of them each finding already does (y = yes, p = partly, n = no).
+const PARTS = {
+  d0a10001: ['Records on walks', 'Transcribes', 'Pulls out tasks', 'Files into your task app', 'Holds calendar time'],
+  d0a10002: ['Blocks the commit', 'Detects secrets', 'Plain-language explanation', 'Step-by-step cleanup'],
+  d0a10003: ['Reads a long thread', 'Finds decisions', 'Says who decided', 'Lists what is still open', 'Works in the browser'],
+  d0a10004: ['Holds ropes', 'Holds harnesses', 'Folds flat', 'Mounts on a wall', 'Lets gear dry'],
+  d0a10005: ['Fits radiator covers', 'Clips on, no tools', 'Holds pots safely', 'Keeps plants off the heat'],
+  d0a10006: ['Picks up and returns', 'Does the repairs', 'Weekend hours', 'Serves a small town'],
+  d0a10007: ['Lends tools', 'Tracks who has what', 'Close to home', 'Funded and staffed'],
+  d0a10008: ['Teaches saving', 'Shows compound growth', 'Visible every round', 'Fun for kids'],
+};
+const COVERS = {
+  'Murmur Notes': 'yyypn', Ramble: 'yypnn', TaskTalk: 'pyyyn', 'whisper-notes': 'yynnn', 'Plaincal API': 'nnnny',
+  'Walkthought (discontinued)': 'yyypn', 'Dictation into a notes app': 'yynnn',
+  keyguard: 'yynn', leakstop: 'yypn', 'Push protection on code hosts': 'pypn', 'Vaultline CI': 'nypp',
+  'Recap built into chat apps': 'ypnpy', Thready: 'yypny', Decidr: 'pyyyn',
+  'Fold-down laundry rack plan': 'ppyyy', 'Cragrack wall hanger': 'yynyp', 'Accordion drying racks': 'ppyny',
+  'Sill extender shelf': 'npyn', 'Radiator top shelf': 'ynpp',
+  'Spoke & Van': 'yypn', 'Handy-person marketplaces': 'ppyp',
+  'Library of Things at public libraries': 'yypy', 'Toolshare starter kit': 'ppnp', Lendly: 'nynn', 'Neighborhood grants': 'nnny',
+  'Piggy Bank Race': 'ynyy', 'Grow Your Money printable': 'yypy',
+};
+const COVER = { y: 'yes', p: 'partly', n: 'no' };
+
 const F = (name, host, tier, kind, similarity, summary, o = {}) => ({
   name,
   url: host ? `https://${host}/` : '',
@@ -50,7 +74,7 @@ function scan(d) {
     blindSpots: angle.blindSpots ?? [],
   }));
   const landscape = d.landscape
-    .map(({ a, ...f }) => ({ ...f, opened: f.seen === 'page' ? 'page' : 'none', link: f.url ? 'ok' : 'none' }))
+    .map(({ a, ...f }) => ({ ...f, covers: [...(COVERS[f.name] ?? '')].map((c) => COVER[c]), opened: f.seen === 'page' ? 'page' : 'none', link: f.url ? 'ok' : 'none' }))
     .sort((x, y) => y.similarity - x.similarity);
   return {
     id: d.id,
@@ -82,6 +106,7 @@ function scan(d) {
       exists: { searched: [], blindSpots: [], ...d.report.exists },
       market: { applicable: false, rung: 'none-seen', confidence: 'low', rationale: '', factors: [], ...d.report.market },
       institution: { applicable: false, need: '', existing: '', mandate: '', funding: '', adopter: '', ...d.report.institution },
+      parts: (PARTS[d.id] ?? []).map((name) => ({ name, detail: '' })),
       landscape,
     },
     ...(d.decision ? { decision: d.decision } : {}),

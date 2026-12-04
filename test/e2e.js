@@ -63,6 +63,7 @@ for (const size of ['phone', 'desktop']) {
     assert.match(await page.textContent('.strip'), /exists/);
     assert.ok(await page.$('#tab .ages .age-row .age-bar'), 'the ages chart renders');
     assert.ok(await page.$('#tab .grid .t-yours'), 'the given repo is in the list');
+    assert.ok(await page.$('#tab .coverage .cov tbody .cv'), 'the coverage grid renders');
     await shot('findings');
 
     // A finding: a bottom sheet on the phone, the right pane on desktop.
@@ -70,7 +71,7 @@ for (const size of ['phone', 'desktop']) {
     await page.waitForSelector('#detail .finding h2');
     if (size === 'phone') assert.ok(await page.evaluate(() => document.body.classList.contains('sheet')), 'sheet opens');
     await tap('#detail [data-mark=knew]');
-    await page.waitForSelector('#tab tbody tr .mk');
+    await page.waitForSelector('#tab .grid tbody tr .mk');
     await shot('finding');
     if (size === 'phone') {
       await tap('#detail .sheet-close');
@@ -124,10 +125,10 @@ test('desktop keys: j/k move, x marks, 2 opens the verdict, n starts over', asyn
   await page.locator('body').click({ position: { x: 5, y: 300 } });
   await page.keyboard.press('j');
   await page.keyboard.press('j');
-  assert.equal(await page.locator('#tab tbody tr.sel').count(), 1);
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#tab tbody tr')].findIndex((r) => r.classList.contains('sel'))), 2);
+  assert.equal(await page.locator('#tab .grid tbody tr.sel').count(), 1);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#tab .grid tbody tr')].findIndex((r) => r.classList.contains('sel'))), 2);
   await page.keyboard.press('x');
-  await page.waitForSelector('#tab tbody tr.sel .mk');
+  await page.waitForSelector('#tab .grid tbody tr.sel .mk');
   await page.keyboard.press('2');
   await page.waitForSelector('.verdict');
   await page.keyboard.press('n');

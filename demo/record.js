@@ -158,8 +158,8 @@ await shot('4-verdict', 1, async () => {
 
 await shot('5-findings', 1.1, async () => {
   await caption("What's out there", 'And whether a researcher actually read the page');
-  await click(page.locator('#tab tbody tr').nth(1), { steps: 20, hold: 900 });
-  await click(page.locator('#tab tbody tr').nth(3), { steps: 14, hold: 900 });
+  await click(page.locator('#tab .grid tbody tr').nth(1), { steps: 20, hold: 900 });
+  await click(page.locator('#tab .grid tbody tr').nth(3), { steps: 14, hold: 900 });
   await click(page.locator('#detail [data-mark=knew]'), { steps: 22, hold: 900 });
 });
 

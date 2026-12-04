@@ -102,6 +102,7 @@ Rules:
 - forSelf: should THIS person make it rather than adopt something? Use only what they said. If they gave nothing about what makes it worth it or what they can spend, the band is "depends", and "movers" say which answers would move it each way. Do not invent a persona.
 - market: applicable only if they want people beyond those they know to use it. Report the highest rung of demand evidence actually seen. Never estimate market size, revenue or probability of success.
 - Gates are dealbreakers, kept out of the bands: harm (unmanageable harm), prohibited (for the intended use and place; private vs for sale), affordable-loss (worst case exceeds what they can lose), access (needs consent/data/mandate they lack), rights (known blocking right — you may flag, never clear), hard-part (contradicts known limits or needs a missing resource), stewardship (others would depend on it and nobody would carry it), adopters (institutional: affected people don't want it or nobody could adopt it), want (they don't want the making and something obtainable already does the job). "clear" means only "nothing found". Existing competitors, small markets, no revenue, or dead attempts are NOT dealbreakers.
+- parts and covers: break the idea into its 3-7 core parts (what it must do for the person, not implementation details). For every landscape entry, mark each part "yes" (already does it), "partly", or "no", in the same order as parts. Judge from the research only; if unsure, "partly" or "no".
 - Meaning and joy: reflect their words back; never score them. Never nudge a personal idea toward making money, and don't treat "don't build" as the default.
 - Be specific and short. No filler, no hype.`;
 
@@ -229,7 +230,7 @@ export async function scan(scan, { engine, model, maxUsd, emit, checkpoint, sign
     report.landscape.push(...given.map((g, i) => {
       const answers = report.given ?? [];
       const a = answers.find((x) => [norm(g.url), norm(scan.known[i])].includes(norm(x.url))) ?? answers[i];
-      return { ...g, similarity: a?.similarity ?? 0, gaps: a?.gaps ?? '' };
+      return { ...g, similarity: a?.similarity ?? 0, gaps: a?.gaps ?? '', covers: a?.covers ?? [] };
     }));
   }
   delete report.given;

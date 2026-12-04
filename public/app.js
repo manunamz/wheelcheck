@@ -504,6 +504,38 @@ function rows() {
 const OPENED = { api: ['github', 'Details from the GitHub API'], page: ['page read', 'A researcher opened this exact page'], site: ['site read', 'A researcher opened another page on this site'], none: ['search only', 'Only seen in search results — verify it yourself'] };
 const LINK = { ok: ['', 'Link works'], broken: ['broken', 'Link is broken (404 or no such host)'], unknown: ['?', "Couldn't check the link (blocked or timed out)"] };
 
+// Coverage grid: the idea's core parts down the side, the closest findings across the top, and whether
+// each one already does that part. A row nobody covers is what's left to build.
+const COVER_TEXT = { yes: 'does it', partly: 'partly', no: "doesn't" };
+function coverageGrid(list) {
+  const parts = state.scan.report.parts ?? [];
+  if (!parts.length) return '';
+  const all = state.scan.report.landscape;
+  const cols = [...list].sort((a, b) => (b.tier === 'yours') - (a.tier === 'yours') || b.similarity - a.similarity).slice(0, 8);
+  if (!cols.length) return '';
+  const best = parts.map((_, k) => (all.some((f) => f.covers?.[k] === 'yes') ? 'yes' : all.some((f) => f.covers?.[k] === 'partly') ? 'partly' : 'no'));
+  const open = best.filter((b) => b !== 'yes').length;
+  const cell = (f, p, k) => {
+    const v = f.covers?.[k];
+    const label = v ? `${f.name} ${COVER_TEXT[v]}: ${p.name}` : `${f.name}: not assessed`;
+    return `<td data-i="${f.i}"><span class="cv ${v ?? 'unknown'}" title="${esc(label)}" aria-label="${esc(label)}"></span></td>`;
+  };
+  const shown = store.get('coverage') !== false;
+  return `<details class="coverage panel-fig" ${shown ? 'open' : ''}>
+    <summary><b>Coverage</b> <span class="hint">which parts of the idea already exist${open ? ` · ${open} of ${parts.length} not fully done by anything found` : ' · every part is done somewhere'}</span>
+      <span class="cv-key"><span><i class="cv yes"></i>does it</span><span><i class="cv partly"></i>partly</span><span><i class="cv no"></i>doesn't</span></span></summary>
+    <div class="cov-scroll"><table class="cov">
+      <thead><tr><th class="part"></th>${cols.map((f) => `<th data-i="${f.i}" title="${esc(f.name)}"><span>${f.tier === 'yours' ? '<span class="t-yours">yours</span> ' : ''}${esc(f.name)}</span></th>`).join('')}<th class="gap-col">left to build</th></tr></thead>
+      <tbody>${parts.map((p, k) => `<tr class="${best[k] === 'yes' ? '' : `gap-${best[k]}`}">
+        <th class="part" title="${esc(p.detail || p.name)}">${esc(p.name)}</th>
+        ${cols.map((f) => cell(f, p, k)).join('')}
+        <td class="gap-col">${best[k] === 'no' ? '<span class="gap-tag">open</span>' : best[k] === 'partly' ? '<span class="gap-tag thin">only partly</span>' : ''}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    ${cols.length < list.length ? `<p class="hint cov-more">Showing the ${cols.length} closest of ${list.length}; "left to build" counts them all.</p>` : ''}
+  </details>`;
+}
+
 // Ages chart: every finding's lifespan on one year axis, oldest first, so ages compare at a glance.
 const LIFE = { active: 'active', stale: 'stale', ended: 'ended' };
 function agesChart(list) {
@@ -516,7 +548,7 @@ function agesChart(list) {
   const step = span <= 12 ? 2 : span <= 30 ? 5 : 10;
   const ticks = [];
   // Skip ticks crowding the labelled edges (the first year and "now").
-  for (let y = Math.ceil(from / step) * step; y < now; y += step) if (pos(y) > 12 && pos(y) < 88) ticks.push(y);
+  for (let y = Math.ceil(from / step) * step; y < now; y += step) if (pos(y) > 18 && pos(y) < 85) ticks.push(y);
   const life = (f) => {
     const end = known(f.until) && f.until >= f.since ? f.until : now;
     const state = end < now || f.status === 'dead' ? 'ended' : f.status === 'stale' ? 'stale' : 'active';
@@ -535,7 +567,7 @@ function agesChart(list) {
   const present = [...new Set(dated.map((f) => life(f).state))];
   const missing = list.length - dated.length;
   const open = store.get('ages') !== false;
-  return `<details class="ages" ${open ? 'open' : ''}>
+  return `<details class="ages panel-fig" ${open ? 'open' : ''}>
     <summary><b>Ages</b> <span class="hint">how long each has existed, roughly${missing ? ` · ${missing} with no known start` : ''}</span>
       ${present.length > 1 ? `<span class="age-key">${present.map((k) => `<span class="${k}"><i></i>${LIFE[k]}</span>`).join('')}</span>` : ''}</summary>
     <div class="age-chart" style="--n:${dated.length}">
@@ -560,6 +592,7 @@ function paintFindings() {
       ${['all', ...tiers.map((t) => `tier:${t}`), ...kinds.map((k) => `kind:${k}`), 'opened:none']
         .map((f) => `<button class="chip ${state.filter === f ? 'on' : ''}" data-f="${f}">${f === 'all' ? 'all' : f === 'opened:none' ? 'search only' : esc(f.split(':')[1])}</button>`).join('')}
     </div>
+    ${coverageGrid(list)}
     ${agesChart(list)}
     <table class="grid">
       <thead><tr>${th('similarity', 'sim')}${th('name', 'name')}${th('tier', 'tier')}${th('kind', 'kind')}${th('status', 'status')}${th('opened', 'source')}${th('pricing', 'pricing')}</tr></thead>
@@ -582,27 +615,28 @@ function paintFindings() {
     state.sel = 0;
     paintFindings();
   };
-  $('#tab thead').onclick = (e) => {
+  $('#tab .grid thead').onclick = (e) => {
     const k = e.target.closest('th')?.dataset.sort;
     if (!k) return;
     state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : (k === 'similarity' ? -1 : 1) };
     paintFindings();
   };
-  const ages = $('#tab .ages');
-  if (ages) {
-    ages.addEventListener('toggle', () => store.set('ages', ages.open));
-    $('.age-chart', ages).onclick = (e) => {
-      const i = e.target.closest('.age-row')?.dataset.i;
+  for (const [sel, key] of [['.ages', 'ages'], ['.coverage', 'coverage']]) {
+    const fig = $(`#tab ${sel}`);
+    if (!fig) continue;
+    fig.addEventListener('toggle', () => store.set(key, fig.open));
+    fig.onclick = (e) => {
+      const i = e.target.closest('.age-row, .cov [data-i]')?.dataset.i;
       if (i == null) return;
-      state.sel = $$('#tab tbody tr').findIndex((tr) => tr.dataset.i === i);
+      state.sel = $$('#tab .grid tbody tr').findIndex((tr) => tr.dataset.i === i);
       selectRow();
       if (narrow()) document.body.classList.add('sheet');
     };
   }
-  $('#tab tbody').onclick = (e) => {
+  $('#tab .grid tbody').onclick = (e) => {
     const tr = e.target.closest('tr');
     if (!tr) return;
-    state.sel = $$('#tab tbody tr').indexOf(tr);
+    state.sel = $$('#tab .grid tbody tr').indexOf(tr);
     selectRow();
     if (narrow()) document.body.classList.add('sheet');
   };
@@ -610,10 +644,10 @@ function paintFindings() {
 }
 
 function selectRow(scroll = true) {
-  const trs = $$('#tab tbody tr');
+  const trs = $$('#tab .grid tbody tr');
   trs.forEach((tr, j) => tr.classList.toggle('sel', j === state.sel));
   const tr = trs[state.sel];
-  $$('#tab .age-row').forEach((b) => b.classList.toggle('sel', b.dataset.i === tr?.dataset.i));
+  $$('#tab .age-row, #tab .cov [data-i]').forEach((b) => b.classList.toggle('sel', b.dataset.i === tr?.dataset.i));
   if (tr && scroll) tr.scrollIntoView({ block: 'nearest' });
   paintFindingDetail(tr ? state.scan.report.landscape[tr.dataset.i] : null, tr ? Number(tr.dataset.i) : -1);
 }
@@ -830,10 +864,10 @@ document.addEventListener('keydown', (e) => {
   if (k === '2') return setTab('verdict');
   if (k === '3') return setTab('trail');
   if (state.tab !== 'findings') return;
-  const n = $$('#tab tbody tr').length;
+  const n = $$('#tab .grid tbody tr').length;
   if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); state.sel = Math.min(n - 1, state.sel + 1); selectRow(); }
   if (k === 'k' || k === 'ArrowUp') { e.preventDefault(); state.sel = Math.max(0, state.sel - 1); selectRow(); }
-  const tr = $$('#tab tbody tr')[state.sel];
+  const tr = $$('#tab .grid tbody tr')[state.sel];
   if (!tr) return;
   const i = Number(tr.dataset.i);
   if (k === 'Enter') { const u = safeUrl(s.report.landscape[i].url); if (u) open(u, '_blank', 'noopener'); }
