@@ -163,7 +163,8 @@ const spendHelp = (engine) => `The most this scan may spend on Claude: the plann
 const PAYS_SHORT = { api: 'billed to your API key', cli: 'uses your Claude plan', fake: 'free here (fake engine)' };
 const limits = () => state.info?.limits ?? { quick: 5, thorough: 8 };
 const DOMAIN = [['auto', 'auto'], ['software', 'software'], ['physical', 'physical'], ['service', 'service'], ['institutional', 'institutional']];
-const DEPTH = [['quick', 'quick · 3–4'], ['thorough', 'thorough · 5–7']];
+const DEPTH = [['quick', 'quick'], ['thorough', 'thorough']];
+const RESEARCHERS = { quick: '3–4 researchers', thorough: '5–7 researchers' };
 const PARAM_HELP = 'Everything below the idea is optional. Pick, type, or both; where they differ, your words win.';
 
 // `required`: one option is always on, and the choice is mirrored into the hidden input of the same name.
@@ -182,8 +183,18 @@ function compose(prefill) {
   const est = state.info?.estimates ?? { quick: [3, 4], thorough: [6, 7.5] };
   center.innerHTML = `
     <form id="compose" class="compose">
-      <h1>What do you want to make?</h1>
-      <p class="works-for">Works for <b>software</b>, <b>physical products</b>, <b>services</b>, <b>institutional needs</b>, and more!</p>
+      <div class="compose-head">
+        <div class="compose-title">
+          <h1>What do you want to make?</h1>
+          <p class="works-for">Works for <b>software</b>, <b>physical products</b>, <b>services</b>, <b>institutional needs</b>, and more!</p>
+        </div>
+        <div class="run-box" data-help="${esc(spendHelp(state.info?.engine))}" title="${esc(spendHelp(state.info?.engine))}">
+          <div class="run-row"><span class="run-key">depth</span>${seg('depth', DEPTH, 0, true)}</div>
+          <div class="run-row"><label class="run-key" for="max-usd">spend limit</label>
+            <span class="cap">$<input id="max-usd" name="maxUsd" type="number" min="1" max="50" step="0.5"></span></div>
+          <p class="estimate" id="estimate"></p>
+        </div>
+      </div>
       <textarea name="idea" rows="5" required placeholder="An app, a product, a service, a need. e.g. a wall-mounted drying rack for climbing gear that folds flat."></textarea>
 
       <div class="params" role="group" aria-label="Parameters, all optional">
@@ -196,9 +207,6 @@ function compose(prefill) {
         ${param('about you', 'Skills and constraints the researchers should know. Remembered on this device.', '', 'context', 'I can solder; no weekday time…')}
         <div class="params-rule"></div>
         ${param('kind', 'What kind of thing it is. Left on auto, the planner decides.', seg('domain', DOMAIN, 0, true))}
-        ${param('depth', 'Quick runs 3–4 researchers; thorough runs 5–7 and digs further.', seg('depth', DEPTH, 0, true))}
-        ${param('spend limit', spendHelp(state.info?.engine),
-          `<span class="cap">$<input name="maxUsd" type="number" min="1" max="50" step="0.5" aria-label="spend limit in dollars"></span><span class="estimate" id="estimate"></span>`)}
       </div>
       <div class="go-row">
         <p class="param-help" id="param-help"></p>
@@ -250,12 +258,14 @@ function compose(prefill) {
   const pick = (name, v) => $(`.seg[data-name="${name}"] button[data-v="${v}"]`, form)?.click();
   const help = $('#param-help');
   help.textContent = PARAM_HELP;
-  const showHelp = (e) => { help.textContent = e.target.closest?.('.param')?.dataset.help ?? PARAM_HELP; };
+  const showHelp = (e) => { help.textContent = e.target.closest?.('[data-help]')?.dataset.help ?? PARAM_HELP; };
   form.addEventListener('focusin', showHelp);
-  $('.params', form).addEventListener('mouseover', showHelp);
-  $('.params', form).addEventListener('mouseleave', () => {
-    help.textContent = form.contains(document.activeElement) ? (document.activeElement.closest('.param')?.dataset.help ?? PARAM_HELP) : PARAM_HELP;
-  });
+  for (const el of $$('.params, .run-box', form)) {
+    el.addEventListener('mouseover', showHelp);
+    el.addEventListener('mouseleave', () => {
+      help.textContent = form.contains(document.activeElement) ? (document.activeElement.closest('[data-help]')?.dataset.help ?? PARAM_HELP) : PARAM_HELP;
+    });
+  }
   const p = prefill ?? {};
   form.idea.value = p.idea ?? store.get('draft');
   form.context.value = p.intake?.context ?? store.get('context');
@@ -276,7 +286,7 @@ function compose(prefill) {
   }
   const showEst = () => {
     const [lo, hi] = est[form.depth.value];
-    $('#estimate').textContent = `typically $${lo}–${hi} · ~5 min · ${PAYS_SHORT[state.info?.engine] ?? ''}`;
+    $('#estimate').innerHTML = `${RESEARCHERS[form.depth.value]} · ~5 min<br>typically $${lo}–${hi} · ${PAYS_SHORT[state.info?.engine] ?? ''}`;
   };
   // The limit follows the depth until you type your own.
   let ownLimit = false;
@@ -927,7 +937,8 @@ api('info').then((info) => {
   const form = $('#compose');
   if (form) {
     form.depth.dispatchEvent(new Event('change'));
-    form.maxUsd.closest('.param').dataset.help = spendHelp(info.engine);
+    const box = form.maxUsd.closest('[data-help]');
+    box.dataset.help = box.title = spendHelp(info.engine);
   }
 });
 loadHistory();
