@@ -1,6 +1,7 @@
 // Builds the static demo into dist/: the app, the dummy scans, and a recorded run of the pipeline
-// (on the fake engine, so no model and no cost) that the browser replays when you start a scan.
-// demo/shim.js stands in for the server. `yarn build`; Netlify publishes dist/.
+// (on the fake engine, so no model and no cost) that the video recorder replays. demo/shim.js stands
+// in for the server; starting a scan on the site explains that real checks run locally.
+// `yarn build`; Netlify publishes dist/.
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';

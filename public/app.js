@@ -159,10 +159,10 @@ const PAYS = {
   api: 'It is billed to your Anthropic API key.',
   cli: "It runs on your Claude Code login: on a Pro or Max plan it uses your plan's usage rather than adding a bill, and the dollars are an estimate at API prices.",
   fake: 'This server runs the fake engine, so nothing is spent.',
-  demo: 'This is the demo: nothing is spent, and every scan replays one recorded scan of the example idea.',
+  demo: 'This is the demo: real scans run on your own computer, with your own Claude account.',
 };
 const spendHelp = (engine) => `The most this scan may spend on Claude: the planner, the researchers searching and reading the web, and the write-up. ${PAYS[engine] ?? ''} If it's reached, the scan stops and keeps what it found; raise the limit and resume. It's checked between steps, so a scan can go over by about one researcher.`;
-const PAYS_SHORT = { api: 'billed to your API key', cli: 'uses your Claude plan', fake: 'free here (fake engine)', demo: 'demo: replays a recorded scan, free' };
+const PAYS_SHORT = { api: 'billed to your API key', cli: 'uses your Claude plan', fake: 'free here (fake engine)', demo: 'demo: run it yourself to check an idea' };
 const limits = () => state.info?.limits ?? { quick: 5, thorough: 8 };
 const DOMAIN = [['auto', 'auto'], ['software', 'software'], ['physical', 'physical'], ['service', 'service'], ['institutional', 'institutional']];
 const DEPTH = [['quick', 'quick'], ['thorough', 'thorough']];

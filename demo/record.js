@@ -64,6 +64,7 @@ const overlay = () => {
 const { url, stop } = await serveDemo({ quiet: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, colorScheme: 'dark' });
+await context.addInitScript(() => { window.__wheelcheckReplay = true; });  // film a recorded scan instead of the demo's notice
 await context.addInitScript(overlay);
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);

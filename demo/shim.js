@@ -1,7 +1,7 @@
 // The static demo's stand-in for the server. It answers the app's /api/* calls in the browser from
-// window.WHEELCHECK_DEMO (built by demo/build.js): the dummy scans, plus a recorded run that any new
-// scan replays on its original timing. What you change (marks, decisions, new scans) is kept in this
-// browser only. Nothing is sent anywhere and no model is called.
+// window.WHEELCHECK_DEMO (built by demo/build.js): the dummy scans, plus a recorded run that the video
+// recorder replays as a new scan. What you change (marks, decisions) is kept in this browser only.
+// Nothing is sent anywhere and no model is called.
 (() => {
   const D = window.WHEELCHECK_DEMO;
   const rec = D.recording;
@@ -11,12 +11,52 @@
   try { mine = { ...mine, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch {} };
 
-  // First visit: start the idea box on the recorded idea, so a scan's replay matches what was asked.
-  try {
-    if (!localStorage.getItem('wheelcheck:settings')) {
-      localStorage.setItem('wheelcheck:settings', JSON.stringify({ v: 1, theme: 'auto', tab: 'findings', context: '', draft: rec.scan.idea }));
+  // Real scans can't run here: starting one explains that instead. The video recorder sets
+  // window.__wheelcheckReplay to film a recorded run of the pipeline.
+  const REPO = 'https://github.com/manunamz/wheelcheck';
+  if (!window.__wheelcheckReplay) {
+    document.addEventListener('submit', (e) => {
+      if (e.target.id !== 'compose') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      explain();
+    }, true);
+  }
+  function explain() {
+    let dlg = document.getElementById('demo-note');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'demo-note';
+      dlg.innerHTML = `
+        <h2>This is a demo</h2>
+        <p>A real check sends AI researchers out to search the web for your idea. That needs your own Claude account or API key, so wheelcheck runs on your computer, not on this site.</p>
+        <p>Here, the scans in the sidebar are made-up examples, so you can see what a result looks like. Your idea is still in the box.</p>
+        <p>To check your own idea, get it from GitHub and run <code>yarn start</code>. A quick scan typically costs $3–4.</p>
+        <div class="demo-note-actions">
+          <a class="btn primary" href="${REPO}" target="_blank" rel="noopener">Get wheelcheck on GitHub ↗</a>
+          <button class="btn" value="examples">Browse the examples</button>
+        </div>`;
+      dlg.addEventListener('click', (e) => {
+        if (e.target === dlg) return dlg.close();  // a click on the backdrop
+        if (e.target.value === 'examples') {
+          dlg.close();
+          document.querySelector('#history .hist')?.click();
+        }
+      });
+      const style = document.createElement('style');
+      style.textContent = `
+        #demo-note { max-width: min(460px, calc(100vw - 32px)); padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); }
+        #demo-note::backdrop { background: rgb(0 0 0 / .45); }
+        #demo-note h2 { margin: 0 0 10px; font-size: 18px; }
+        #demo-note p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); }
+        #demo-note code { font-family: var(--mono); color: var(--ink); }
+        .demo-note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .demo-note-actions .btn { text-decoration: none; }`;
+      document.head.append(style);
+      document.body.append(dlg);
     }
-  } catch {}
+    dlg.showModal();
+  }
 
   const replayed = (s, upTo) => rec.events.filter((e) => e.t <= upTo).map((e) => ({ ...e.ev, at: s.startedAt + e.t }));
 
