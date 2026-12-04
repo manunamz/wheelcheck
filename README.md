@@ -4,7 +4,7 @@
 
 [![Demo: the new-scan screen; typing a voice-memo app idea and picking what would make it worth it; three researchers searching in parallel; the result, with a move of “adapt”, bands for exists and for-you, and gates; clicking through findings and marking one as already known; the verdict tab with the cheapest test; then switching between other scans in the sidebar (a radiator plant ledge, a neighborhood tool library). All ideas, products and links shown are dummy data, and the scan is replayed without a model.](media/demo.webp)](media/demo.mp4)
 
-*Am I reinventing the wheel? Is it worth the energy?*
+*Am I reinventing the wheel?*
 
 **Works for software, physical products, services, institutional needs, and more!**
 

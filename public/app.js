@@ -859,8 +859,8 @@ async function share() {
     r.mode?.move ? `Move: ${MODE_TEXT[r.mode.move]}${r.mode.target ? ` (${r.mode.target})` : ''}` : '',
     `Exists: ${LABEL[r.exists.band] ?? r.exists.band} · For you: ${LABEL[r.forSelf.band] ?? r.forSelf.band}`,
     `Closest: ${r.landscape.slice(0, 3).map((f) => f.name).join('; ')}`,
-    'Checked with wheelcheck (am I reinventing the wheel? is it worth the energy?)',
-  ].filter(Boolean).join('\n') : 'wheelcheck: am I reinventing the wheel? Is it worth the energy?';
+    'Checked with wheelcheck (am I reinventing the wheel?)',
+  ].filter(Boolean).join('\n') : 'wheelcheck: am I reinventing the wheel?';
   if (navigator.share) {
     try { await navigator.share({ title, text, url: location.href }); } catch {}
     return;
