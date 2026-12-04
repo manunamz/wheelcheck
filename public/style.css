@@ -109,7 +109,7 @@ body:not(.sheet) .sheet-close { display: none; }
 .mode-dot.m-build, .mode-dot.m-probe { color: var(--path); }
 
 /* compose */
-.compose { max-width: 720px; display: flex; flex-direction: column; gap: 12px; }
+.compose { max-width: 760px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
 .compose h1 { margin-bottom: 2px; }
 /* depth and spend limit sit beside the heading, where they can't be missed */
 .compose-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 16px; }
