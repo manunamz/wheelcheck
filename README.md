@@ -39,7 +39,7 @@ This runs the app on dummy data: eight made-up ideas, covering software, an AI a
    - **A move:** use, adapt, contribute, probe, build, wait or drop, and what it points at.
    - **Bands, not scores,** each with a confidence level. *Exists* runs from none found to thoroughly. *For you* says "depends on you" if you skipped the questions. *Market* is a ladder of demand evidence, from complaints up to commitments.
    - **Dealbreaker gates,** kept apart from the bands: harm, rules, rights, affordable loss, upkeep. "Clear" means only that nothing was found.
-   - **Findings,** with similarity, tier, kind and status, under an *Ages* chart that lines up how long each one has existed, roughly, on one year axis. Each one says whether a researcher actually opened the page or only saw it in search results, and broken links are flagged.
+   - **Findings,** with similarity, tier, kind and status, under two figures: *Coverage*, a grid of the idea's core parts against the closest findings, showing which parts already exist and what's left to build, and *Ages*, which lines up how long each one has existed, roughly, on one year axis. Each one says whether a researcher actually opened the page or only saw it in search results, and broken links are flagged.
    - **Verdict:** the riskiest belief and the cheapest test of it (with a stop rule), what would flip the call, feasibility and upkeep, openings and next steps.
    - **Trail:** what each researcher searched, noticed and couldn't see.
 4. **Make your call.** Answer "knowing this exists, would you still want to make it?", record a decision, and add an outcome note a month later.
@@ -98,6 +98,16 @@ yarn test:e2e        # Playwright, at phone and desktop sizes
 ```
 
 Neither calls a model or costs anything. `SHOTS=<dir> yarn test:e2e` saves a screenshot of each step.
+
+## Data sources
+
+What a scan shows comes from these places, and each finding says which.
+
+- **The public web, read by Claude.** Researchers use Claude's [web search](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/web-search-tool) and [web fetch](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/web-fetch-tool) tools, through Claude Code or the Claude API. Every finding links to where it was found, says whether a researcher opened that page or only saw it in search results, and has its link checked. The Trail tab lists every search that was run.
+- **Estimates made from that research.** Similarity, tier, launch and end years (the *Ages* chart), the idea's parts and what covers them (the *Coverage* grid), the bands and the gates are judgements Claude makes from what the researchers read. They are approximate and can be wrong, so treat them as leads to check, not facts.
+- **GitHub.** Repos you list as already known are looked up on the [GitHub REST API](https://docs.github.com/en/rest/repos/repos#get-a-repository): description, stars, forks, licence, creation date, last push, and whether it's archived. Those findings are labelled *github*.
+- **The questions, bands and gates** come from research into how ideas get evaluated: [docs/idea-evaluation.md](docs/idea-evaluation.md), with all 36 sources linked inline. They include Marty Cagan's [four big risks](https://www.svpg.com/four-big-risks/), DARPA's [Heilmeier Catechism](https://www.darpa.mil/about/heilmeier-catechism), [jobs to be done](https://strategyn.com/jobs-to-be-done/), [affordable loss](https://effectuation.org/hubfs/Journal%20Articles/2016/06/affordable_loss_techical_note-1.pdf) from effectuation research, the GAO's [Technology Readiness Assessment Guide](https://www.gao.gov/products/gao-20-48g), the [Community Tool Box](https://ctb.ku.edu/en/table-of-contents/assessment/assessing-community-needs-and-resources/develop-a-plan/main) on community needs, and Robin Sloan's [home-cooked app](https://www.robinsloan.com/notes/home-cooked-app/).
+- **The demo** (`yarn demo`, the video above) uses made-up ideas, products and numbers. Its links use the reserved `.example` domain.
 
 ## License
 
