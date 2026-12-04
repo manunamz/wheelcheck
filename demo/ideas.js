@@ -1,44 +1,11 @@
-// Dummy scans for the demo: a spread of idea kinds. Every product, site and figure here is invented,
-// and every link points at a reserved .example domain.
+// Dummy scans for the demo: ideas a Hacker News reader or someone starting to make things with AI
+// might check, plus a physical and a civic one for range. Every product, site and figure here is
+// invented, and every link points at a reserved .example domain.
 
-// Roughly when each one appeared (and, for the dead one, ended).
-const SINCE = {
-  'Murmur Notes': 2021, Ramble: 2019, TaskTalk: 2023, 'whisper-notes': 2022, 'Plaincal API': 2017,
-  'Walkthought (discontinued)': 2020, 'Dictation into a notes app': 2011,
-  keyguard: 2018, leakstop: 2020, 'Push protection on code hosts': 2022, 'Vaultline CI': 2016,
-  'Recap built into chat apps': 2024, Thready: 2021, Decidr: 2018,
-  'Fold-down laundry rack plan': 2013, 'Cragrack wall hanger': 2015, 'Accordion drying racks': 2005,
-  'Sill extender shelf': 2019, 'Radiator top shelf': 2008,
-  'Spoke & Van': 2014, 'Handy-person marketplaces': 2008,
-  'Library of Things at public libraries': 2010, 'Toolshare starter kit': 2012, Lendly: 2017, 'Neighborhood grants': 1998,
-  'Piggy Bank Race': 2016, 'Grow Your Money printable': 2020,
-};
-const UNTIL = { 'Walkthought (discontinued)': 2024 };
-
-// The idea's core parts per scan, and which of them each finding already does (y = yes, p = partly, n = no).
-const PARTS = {
-  d0a10001: ['Records on walks', 'Transcribes', 'Pulls out tasks', 'Files into your task app', 'Holds calendar time'],
-  d0a10002: ['Blocks the commit', 'Detects secrets', 'Plain-language explanation', 'Step-by-step cleanup'],
-  d0a10003: ['Reads a long thread', 'Finds decisions', 'Says who decided', 'Lists what is still open', 'Works in the browser'],
-  d0a10004: ['Holds ropes', 'Holds harnesses', 'Folds flat', 'Mounts on a wall', 'Lets gear dry'],
-  d0a10005: ['Fits radiator covers', 'Clips on, no tools', 'Holds pots safely', 'Keeps plants off the heat'],
-  d0a10006: ['Picks up and returns', 'Does the repairs', 'Weekend hours', 'Serves a small town'],
-  d0a10007: ['Lends tools', 'Tracks who has what', 'Close to home', 'Funded and staffed'],
-  d0a10008: ['Teaches saving', 'Shows compound growth', 'Visible every round', 'Fun for kids'],
-};
-const COVERS = {
-  'Murmur Notes': 'yyypn', Ramble: 'yypnn', TaskTalk: 'pyyyn', 'whisper-notes': 'yynnn', 'Plaincal API': 'nnnny',
-  'Walkthought (discontinued)': 'yyypn', 'Dictation into a notes app': 'yynnn',
-  keyguard: 'yynn', leakstop: 'yypn', 'Push protection on code hosts': 'pypn', 'Vaultline CI': 'nypp',
-  'Recap built into chat apps': 'ypnpy', Thready: 'yypny', Decidr: 'pyyyn',
-  'Fold-down laundry rack plan': 'ppyyy', 'Cragrack wall hanger': 'yynyp', 'Accordion drying racks': 'ppyny',
-  'Sill extender shelf': 'npyn', 'Radiator top shelf': 'ynpp',
-  'Spoke & Van': 'yypn', 'Handy-person marketplaces': 'ppyp',
-  'Library of Things at public libraries': 'yypy', 'Toolshare starter kit': 'ppnp', Lendly: 'nynn', 'Neighborhood grants': 'nnny',
-  'Piggy Bank Race': 'ynyy', 'Grow Your Money printable': 'yypy',
-};
 const COVER = { y: 'yes', p: 'partly', n: 'no' };
 
+// o.since / o.until: roughly when it appeared (and ended). o.covers: one letter per part of the idea,
+// y = does it, p = partly, n = doesn't. o.a: which researcher found it.
 const F = (name, host, tier, kind, similarity, summary, o = {}) => ({
   name,
   url: host ? `https://${host}/` : '',
@@ -52,11 +19,13 @@ const F = (name, host, tier, kind, similarity, summary, o = {}) => ({
   effort: o.effort ?? '',
   death: o.death ?? '',
   license: o.license ?? '',
-  since: SINCE[name] ?? 0,
-  until: UNTIL[name] ?? 0,
+  since: o.since ?? 0,
+  until: o.until ?? 0,
+  vsGiven: '',
+  covers: [...(o.covers ?? '')].map((c) => COVER[c]),
   seen: o.seen ?? 'page',
   tier,
-  a: o.a ?? 0, // which researcher found it
+  a: o.a ?? 0,
 });
 const fx = (label, effect, source = 'seen') => ({ label, effect: { '+': 'positive', '-': 'negative', '~': 'neutral' }[effect], source });
 const gate = (g, status, reason, next = '') => ({ gate: g, status, reason, next });
@@ -65,7 +34,7 @@ const DAY = 86400000;
 function scan(d) {
   const now = Date.parse('2026-12-03T10:00:00Z');
   const createdAt = now - d.daysAgo * DAY;
-  const strip = ({ tier, a, ...f }) => f;
+  const strip = ({ tier, a, covers, ...f }) => f;
   const research = d.angles.map((angle, i) => ({
     angle: angle.name,
     findings: d.landscape.filter((f) => f.a === i).map(strip),
@@ -74,15 +43,16 @@ function scan(d) {
     blindSpots: angle.blindSpots ?? [],
   }));
   const landscape = d.landscape
-    .map(({ a, ...f }) => ({ ...f, covers: [...(COVERS[f.name] ?? '')].map((c) => COVER[c]), opened: f.seen === 'page' ? 'page' : 'none', link: f.url ? 'ok' : 'none' }))
+    .map(({ a, ...f }) => ({ ...f, opened: f.seen === 'page' ? 'page' : 'none', link: f.url ? 'ok' : 'none' }))
     .sort((x, y) => y.similarity - x.similarity);
   return {
     id: d.id,
     idea: d.idea,
     domain: d.kind ?? 'auto',
-    depth: 'quick',
+    depth: d.depth ?? 'quick',
     intake: d.intake ?? {},
-    maxUsd: 8,
+    known: [],
+    maxUsd: d.depth === 'thorough' ? 8 : 5,
     engine: 'cli',
     status: 'done',
     createdAt,
@@ -106,7 +76,7 @@ function scan(d) {
       exists: { searched: [], blindSpots: [], ...d.report.exists },
       market: { applicable: false, rung: 'none-seen', confidence: 'low', rationale: '', factors: [], ...d.report.market },
       institution: { applicable: false, need: '', existing: '', mandate: '', funding: '', adopter: '', ...d.report.institution },
-      parts: (PARTS[d.id] ?? []).map((name) => ({ name, detail: '' })),
+      parts: d.parts.map((name) => ({ name, detail: '' })),
       landscape,
     },
     ...(d.decision ? { decision: d.decision } : {}),
@@ -114,15 +84,16 @@ function scan(d) {
   };
 }
 
-const ai = scan({
+// ── the live one: replayed whenever a scan is started in the demo ──
+const voice = scan({
   id: 'd0a10001',
   daysAgo: 0,
   idea: 'A voice-memo app for walks: I ramble into my phone, and an AI turns it into a tidy to-do list and holds time on my calendar for the big items.',
-  kind: 'auto',
   intake: { worth: ['use', 'learn'], hours: 'month', money: 'under100', audience: 'self', context: 'Web developer; have built small apps with LLM APIs.' },
   cost: 2.97,
   restatement: 'A phone app that records spoken notes on the move and uses a language model to extract tasks and propose calendar blocks for the larger ones.',
   keywords: ['voice to task', 'AI voice notes', 'speech to to-do', 'walking memo', 'audio journaling', 'voice capture GTD'],
+  parts: ['Records on walks', 'Transcribes', 'Pulls out tasks', 'Files into your task app', 'Holds calendar time'],
   angles: [
     { name: 'AI voice-note apps', focus: 'Apps that transcribe voice notes and summarize or extract actions.', where: ['app stores', 'Product Hunt', 'tech reviews'],
       queries: ['AI voice notes to do list app', 'voice memo transcribe extract tasks', 'speak notes app summarize action items', 'voice journaling app calendar'],
@@ -136,13 +107,13 @@ const ai = scan({
       observations: ['The common workaround is phone dictation into a notes app, then a weekly manual cleanup.', 'People who walk to think say capture is easy; triage afterwards is the chore.'] },
   ],
   landscape: [
-    F('Murmur Notes', 'murmur-notes.example', 'direct', 'product', 82, 'Records walks, transcribes, and pulls out action items into a checklist.', { pricing: '$8/mo', traction: '40k ratings', gaps: 'No calendar holds; tasks stay inside the app.', a: 0 }),
-    F('Ramble', 'ramble-app.example', 'direct', 'product', 74, 'Voice journal that summarizes each entry and suggests to-dos.', { pricing: 'free; $5/mo pro', traction: '12k ratings', gaps: 'Suggestions only; nothing reaches your task app or calendar.', a: 0 }),
-    F('TaskTalk', 'tasktalk.example', 'direct', 'product', 70, 'Dictate tasks to an assistant that files them into your to-do app.', { pricing: '$6/mo', gaps: 'Expects one task per sentence; long rambles confuse it.', a: 0 }),
-    F('whisper-notes', 'code.example/whisper-notes', 'adjacent', 'open-source', 58, 'Open-source recorder with on-device transcription and markdown export.', { pricing: 'free, MIT', license: 'MIT', traction: '2.1k stars', gaps: 'No task extraction.', effort: 'Author built v1 over three weekends.', a: 1 }),
-    F('Plaincal API', 'plaincal.example', 'adjacent', 'service', 40, 'Calendar API that can create tentative "hold" events across providers.', { pricing: 'free tier', a: 1 }),
-    F('Walkthought (discontinued)', 'walkthought.example', 'direct', 'product', 66, 'Voice-to-task app for runners and walkers.', { status: 'dead', death: 'Founders said transcription costs outran subscriptions in 2024.', a: 0, seen: 'snippet' }),
-    F('Dictation into a notes app', '', 'substitute', 'diy', 45, 'Built-in phone dictation into notes, cleaned up by hand each week.', { pricing: 'free', a: 2, seen: 'snippet' }),
+    F('Murmur Notes', 'murmur-notes.example', 'direct', 'product', 82, 'Records walks, transcribes, and pulls out action items into a checklist.', { pricing: '$8/mo', traction: '40k ratings', gaps: 'No calendar holds; tasks stay inside the app.', since: 2021, covers: 'yyypn', a: 0 }),
+    F('Ramble', 'ramble-app.example', 'direct', 'product', 74, 'Voice journal that summarizes each entry and suggests to-dos.', { pricing: 'free; $5/mo pro', traction: '12k ratings', gaps: 'Suggestions only; nothing reaches your task app or calendar.', since: 2019, covers: 'yypnn', a: 0 }),
+    F('TaskTalk', 'tasktalk.example', 'direct', 'product', 70, 'Dictate tasks to an assistant that files them into your to-do app.', { pricing: '$6/mo', gaps: 'Expects one task per sentence; long rambles confuse it.', since: 2023, covers: 'pyyyn', a: 0 }),
+    F('whisper-notes', 'code.example/whisper-notes', 'adjacent', 'open-source', 58, 'Open-source recorder with on-device transcription and markdown export.', { pricing: 'free, MIT', license: 'MIT', traction: '2.1k stars', gaps: 'No task extraction.', effort: 'Author built v1 over three weekends.', since: 2022, covers: 'yynnn', a: 1 }),
+    F('Plaincal API', 'plaincal.example', 'adjacent', 'service', 40, 'Calendar API that can create tentative "hold" events across providers.', { pricing: 'free tier', since: 2017, covers: 'nnnny', a: 1 }),
+    F('Walkthought (discontinued)', 'walkthought.example', 'direct', 'product', 66, 'Voice-to-task app for runners and walkers.', { status: 'dead', death: 'Founders said transcription costs outran subscriptions in 2024.', since: 2020, until: 2024, covers: 'yyypn', a: 0, seen: 'snippet' }),
+    F('Dictation into a notes app', '', 'substitute', 'diy', 45, 'Built-in phone dictation into notes, cleaned up by hand each week.', { pricing: 'free', since: 2011, covers: 'yynnn', a: 2, seen: 'snippet' }),
   ],
   report: {
     title: 'Walk-and-talk voice to tasks',
@@ -169,97 +140,312 @@ const ai = scan({
   },
 });
 
-const secrets = scan({
+// ── for Hacker News readers ──
+const uptime = scan({
   id: 'd0a10002',
   daysAgo: 1,
-  idea: 'A git hook that blocks commits containing secrets and explains, in plain language, how to remove them properly.',
-  intake: { worth: ['use'], hours: 'weekend', audience: 'free' },
-  cost: 2.71,
-  restatement: 'A pre-commit hook that detects credentials in staged changes, refuses the commit, and gives clear step-by-step remediation.',
-  keywords: ['secret scanning', 'pre-commit hook', 'credential leak', 'API key detection'],
+  idea: 'A self-hosted uptime monitor for my side projects, with alerts to my phone and a public status page.',
+  intake: { worth: ['use', 'control'], hours: 'weekend', money: 'under100', audience: 'self', context: 'Run a few side projects on one small VPS.' },
+  cost: 2.64,
+  restatement: 'A self-hosted service that checks endpoints on a schedule, alerts on failures, and publishes a status page.',
+  keywords: ['uptime monitor', 'status page', 'self-hosted monitoring', 'healthcheck', 'pingdom alternative'],
+  parts: ['HTTP and ping checks', 'Phone alerts', 'Public status page', 'Self-hosted', 'Light on resources'],
   angles: [
-    { name: 'Open-source scanners', focus: 'Existing secret scanners and hooks.', where: ['GitHub', 'package registries'], queries: ['pre-commit secret scanner', 'git hook detect api keys', 'secret scanning cli open source'], observations: ['Mature tools exist with thousands of detection rules.'] },
-    { name: 'Hosted and platform features', focus: 'Built-in protection on code hosts and CI.', where: ['code host docs', 'CI marketplaces'], queries: ['push protection secrets', 'ci secret scanning'], observations: ['Major code hosts block pushes with known key formats for free on public repos.'] },
-    { name: 'Developer complaints', focus: 'What people dislike about current tools.', where: ['forums', 'issue trackers'], queries: ['secret scanner false positives annoying', 'how to remove secret from git history'], observations: ['The top complaint is confusing output when a commit is blocked.'] },
+    { name: 'Open-source monitors', focus: 'Self-hostable uptime monitors.', where: ['GitHub', 'awesome-selfhosted lists', 'Docker Hub'], queries: ['self hosted uptime monitor', 'open source status page docker', 'uptime monitor single binary'], observations: ['Two very popular projects cover checks, alerts and status pages out of the box.', 'Docker one-liners are the norm; setup takes minutes.'] },
+    { name: 'Hosted services', focus: 'Hosted monitors with free tiers.', where: ['SaaS directories', 'pricing pages'], queries: ['free uptime monitoring 50 monitors', 'hosted status page free tier'], observations: ['Free tiers cover 20–50 monitors at 1–5 minute intervals.'] },
+    { name: 'What went wrong before', focus: 'Abandoned monitors and common complaints.', where: ['Hacker News', 'issue trackers', 'Reddit'], queries: ['statusfire abandoned', 'uptime monitor false alarms', 'who monitors the monitor'], observations: ['A once-popular status page project stopped in 2021 when its maintainer left.', 'The classic gap: a monitor on the same box as your app goes down with it.'] },
   ],
   landscape: [
-    F('keyguard', 'code.example/keyguard', 'direct', 'open-source', 92, 'Pre-commit secret scanner with 800+ rules and a baseline file.', { pricing: 'free, Apache-2.0', license: 'Apache-2.0', traction: '14k stars', gaps: 'Terse output; remediation is a link to docs.', a: 0 }),
-    F('leakstop', 'code.example/leakstop', 'direct', 'open-source', 88, 'Fast scanner for staged files and history, with a hook installer.', { pricing: 'free, MIT', traction: '6k stars', a: 0 }),
-    F('Push protection on code hosts', 'githost.example/docs/push-protection', 'substitute', 'service', 70, 'Blocks pushes containing known key formats.', { pricing: 'free for public repos', gaps: 'Runs at push, not commit; less helpful messages.', a: 1 }),
-    F('Vaultline CI', 'vaultline.example', 'adjacent', 'product', 55, 'Paid CI step that scans and opens fix tickets.', { pricing: '$20/seat/mo', a: 1, seen: 'snippet' }),
+    F('Pulsewatch', 'code.example/pulsewatch', 'direct', 'open-source', 94, 'Self-hosted monitor with HTTP/TCP/ping checks, 90 notification channels and status pages.', { pricing: 'free, MIT', license: 'MIT', traction: '48k stars', since: 2021, covers: 'yyyyy', a: 0 }),
+    F('StatusNest', 'code.example/statusnest', 'direct', 'open-source', 86, 'Config-file driven monitor in a single binary; status page included.', { pricing: 'free, Apache-2.0', license: 'Apache-2.0', traction: '9k stars', gaps: 'Alerts need a webhook bridge for phone push.', since: 2019, covers: 'ypyyy', a: 0 }),
+    F('Upbeat', 'upbeat.example', 'substitute', 'service', 72, 'Hosted uptime monitoring with a generous free tier and status pages.', { pricing: 'free for 50 monitors; $9/mo pro', traction: '1M+ users', gaps: 'Not self-hosted.', since: 2015, covers: 'yyyny', a: 1 }),
+    F('Heartbeat cron checks', 'heartbeat.example', 'adjacent', 'service', 45, 'Alerts when a scheduled job fails to check in.', { pricing: 'free tier', since: 2017, covers: 'nyyny', a: 1 }),
+    F('Statusfire', 'code.example/statusfire', 'direct', 'open-source', 70, 'Status page and monitor in Go, once widely used.', { status: 'dead', death: 'Maintainer stepped away in 2021; open issues pile up.', traction: '13k stars', since: 2016, until: 2021, covers: 'ypyyy', a: 2 }),
   ],
   report: {
-    title: 'Plain-language secret-blocking git hook',
-    headline: 'Thoroughly exists: keyguard and leakstop do the blocking. The plain-language explanation is the only gap, and it is best contributed upstream.',
+    title: 'Self-hosted uptime monitor',
+    headline: 'Thoroughly exists: Pulsewatch does all five parts and installs with one Docker command. Use it, and spend the weekend on something only you can build.',
     domain: 'software',
-    mode: { move: 'contribute', target: 'keyguard', why: 'Detection is solved and well maintained. A friendlier explanation when a commit is blocked is a small, welcome contribution that reaches thousands of people, instead of a new tool nobody installs.' },
-    exists: { band: 'thoroughly', confidence: 'high', rationale: 'Two mature open-source scanners with hooks, plus free platform push protection.', searched: ['GitHub', 'registries', 'code host docs'] },
-    forSelf: { band: 'lean-no', confidence: 'medium', rationale: 'You want to use it; keyguard installs in a minute. Building a new scanner would be a weekend of re-implementing rules.', factors: [fx('Mature free tools', '-'), fx('Output is confusing', '+')], movers: [{ answer: 'If you want to learn how scanners work', shift: 'up' }] },
-    market: { applicable: true, rung: 'complaints', confidence: 'medium', rationale: 'Clear complaints about unhelpful output, but free incumbents make a new tool hard to justify.', factors: [fx('Free incumbents', '-'), fx('Complaints about output', '+')] },
-    gates: [gate('stewardship', 'check', 'A security tool people rely on needs rules kept current.', 'Contribute instead of owning rule upkeep.')],
-    feasibility: { hardPart: 'Keeping detection rules current with few false positives.', shown: 'yes', effort: 'A weekend for a good contribution', referenceClass: 'merged pull requests of similar size', upkeep: 'None if upstreamed.' },
-    riskiestBelief: 'Maintainers want friendlier blocked-commit messages.',
-    cheapestTest: { test: 'Open an issue on keyguard proposing the explanation format, with one mock-up.', stopRule: 'Maintainers decline the direction.' },
-    merged: 'Merged 11 raw findings from 3 researchers into 4.',
-    gaps: [{ gap: 'Step-by-step remediation when blocked', evidence: 'Top complaint in issue trackers.' }],
-    nextSteps: ['Install keyguard today.', 'Open the issue with a mock-up.'],
+    mode: { move: 'use', target: 'Pulsewatch', why: 'Every part you listed is covered by a popular, maintained project. Rebuilding it would cost the weekend and leave you maintaining a monitor.' },
+    exists: { band: 'thoroughly', confidence: 'high', rationale: 'Two mature open-source monitors and several hosted free tiers do exactly this.', searched: ['GitHub', 'awesome lists', 'SaaS directories', 'Hacker News'] },
+    forSelf: { band: 'no', confidence: 'high', rationale: 'You want to use it and keep control; Pulsewatch gives both in ten minutes. Build only if the point is learning how monitors work.',
+      factors: [fx('One-command install exists', '-'), fx('You want control', '~', 'user'), fx('You run one small VPS', '~', 'user')],
+      movers: [{ answer: 'If you want to learn by building one', shift: 'up' }] },
+    gates: [
+      gate('want', 'blocked', 'Something obtainable already does the whole job, and you said you want to use it.', 'Install Pulsewatch.'),
+      gate('hard-part', 'check', 'A monitor on the same VPS as your apps goes down with them.', 'Run it somewhere else, or add a hosted heartbeat check on the monitor itself.'),
+    ],
+    feasibility: { hardPart: 'Monitoring from outside the box you are monitoring.', shown: 'yes', effort: 'Ten minutes to install; a weekend to rebuild badly', referenceClass: '2 mature projects', upkeep: 'Updates now and then.' },
+    flips: ['If you need a check type none of them support, contribute it to Pulsewatch.'],
+    riskiestBelief: 'You need something these tools do not do.',
+    cheapestTest: { test: 'Install Pulsewatch on a second machine and point it at your projects for a week.', stopRule: 'If it misses something you need, write down exactly what.' },
+    merged: 'Merged 17 raw findings from 3 researchers into 5.',
+    gaps: [{ gap: 'Monitoring the monitor', evidence: 'Repeated in forum threads; solved with a free external heartbeat.' }],
+    nextSteps: ['Install Pulsewatch off-box.', 'Add a free heartbeat check on the monitor.'],
+  },
+  decision: 'use',
+  followUp: 'no',
+});
+
+const notes = scan({
+  id: 'd0a10003',
+  daysAgo: 2,
+  idea: 'A local-first markdown notes app with backlinks and a graph view, synced through a git repo instead of someone’s cloud.',
+  intake: { worth: ['use', 'control'], hours: 'month', audience: 'free', context: 'Comfortable with TypeScript; use git daily.' },
+  cost: 3.12,
+  restatement: 'A desktop notes app over plain markdown files with wiki-style links, a link graph, and git-based sync.',
+  keywords: ['local-first notes', 'markdown wiki', 'backlinks', 'personal knowledge base', 'git sync notes'],
+  parts: ['Plain markdown files', 'Backlinks', 'Graph view', 'Sync through git', 'Works on mobile'],
+  angles: [
+    { name: 'Note apps on markdown', focus: 'Apps that edit a folder of markdown files.', where: ['GitHub', 'app sites', 'Hacker News'], queries: ['local first markdown notes backlinks', 'open source markdown notes graph view', 'markdown wiki graph view'], observations: ['The category is crowded: several apps, some open source, most with plugins.'] },
+    { name: 'Git sync', focus: 'How people sync notes through git.', where: ['plugin directories', 'forums'], queries: ['notes app git sync plugin', 'sync markdown notes git mobile'], observations: ['Desktop git sync is a solved plugin; mobile git sync is the recurring pain.'] },
+    { name: 'Editor extensions', focus: 'Doing it inside an existing editor.', where: ['editor marketplaces'], queries: ['vs code backlinks markdown extension', 'neovim wiki links graph'], observations: ['Editor extensions give backlinks to people who already live in their editor; several are stale.'] },
+  ],
+  landscape: [
+    F('Inkwell', 'inkwell.example', 'direct', 'product', 90, 'Markdown notes app over a local folder, with backlinks, graph view and 1,500 plugins.', { pricing: 'free; $8/mo sync', traction: 'millions of users', gaps: 'App itself is closed source.', since: 2020, covers: 'yyypy', a: 0 }),
+    F('inkwell-git', 'code.example/inkwell-git', 'adjacent', 'open-source', 60, 'Inkwell plugin that commits and pulls your vault on a timer.', { pricing: 'free, MIT', license: 'MIT', traction: '6k stars', gaps: 'Mobile support is fragile.', since: 2021, covers: 'nnnyp', a: 1 }),
+    F('Graphnote', 'code.example/graphnote', 'direct', 'open-source', 84, 'Open-source outliner over markdown files with backlinks and a graph.', { pricing: 'free, AGPL', license: 'AGPL-3.0', traction: '30k stars', since: 2019, covers: 'yyypp', a: 0 }),
+    F('Loam for VS Code', 'code.example/loam', 'adjacent', 'open-source', 55, 'Editor extension adding wiki links, backlinks and a graph.', { status: 'stale', pricing: 'free, MIT', traction: '14k stars', since: 2020, until: 2023, covers: 'yyypn', a: 2 }),
+  ],
+  report: {
+    title: 'Local-first markdown notes with git sync',
+    headline: 'Thoroughly exists: Inkwell plus its git plugin is this app. The only thin spot is git sync on phones; that is a contribution, not a new app.',
+    domain: 'software',
+    mode: { move: 'use', target: 'Inkwell + inkwell-git (or Graphnote if it must be open source)', why: 'Markdown files, backlinks, graph and desktop git sync all exist and are maintained. A new app would spend the month re-creating an editor.' },
+    exists: { band: 'thoroughly', confidence: 'high', rationale: 'Two major apps and several extensions cover the idea; one gap remains on mobile.', searched: ['GitHub', 'plugin directories', 'Hacker News'] },
+    forSelf: { band: 'lean-no', confidence: 'medium', rationale: 'You want to use it and keep control; both are available today. Publishing a new app for free also means supporting it.',
+      factors: [fx('Mature apps exist', '-'), fx('Mobile git sync is weak', '+'), fx('You know TypeScript', '+', 'user')],
+      movers: [{ answer: 'If open source is a must and Graphnote does not suit', shift: 'up' }] },
+    market: { applicable: true, rung: 'workarounds', confidence: 'medium', rationale: 'People script git sync on phones themselves; nobody charges for it well yet.', factors: [fx('Free incumbents', '-'), fx('Mobile sync workarounds', '+')] },
+    gates: [gate('stewardship', 'check', 'A free notes app people trust with their notes needs years of upkeep.', 'Contribute to inkwell-git instead.')],
+    feasibility: { hardPart: 'Reliable git sync on mobile without conflicts.', shown: 'partly', effort: 'A month for a decent mobile sync contribution', referenceClass: 'the inkwell-git issue tracker', upkeep: 'Low if upstreamed.' },
+    riskiestBelief: 'You need an app the existing ones can’t become with a plugin.',
+    cheapestTest: { test: 'Use Inkwell with inkwell-git for two weeks and list what you miss.', stopRule: 'Nothing on the list beyond mobile sync.' },
+    merged: 'Merged 23 raw findings from 3 researchers into 4; dropped 9 cloud-only note apps.',
+    gaps: [{ gap: 'Git sync on phones', evidence: 'The most upvoted open issue on inkwell-git.' }],
+    nextSteps: ['Try Inkwell + inkwell-git.', 'Read the mobile-sync issue thread and offer a fix.'],
   },
   decision: 'contribute',
 });
 
-const threads = scan({
-  id: 'd0a10003',
-  daysAgo: 3,
-  idea: 'A browser extension that turns a long chat thread into a short decision log: what was decided, by whom, and what is still open.',
-  intake: { worth: ['use', 'income'], hours: 'month', audience: 'customers' },
-  cost: 3.41,
-  restatement: 'A browser extension that summarizes team chat threads into a structured decision record.',
-  keywords: ['thread summary', 'decision log', 'meeting notes from chat', 'chat summarizer'],
+const runbooks = scan({
+  id: 'd0a10004',
+  daysAgo: 4,
+  idea: 'A CLI that watches my shell history, spots command sequences I repeat, and writes them up as runbooks with an AI summary of what each step does.',
+  intake: { worth: ['use', 'learn'], hours: 'month', audience: 'free', context: 'Backend developer; spends a lot of time in terminals over SSH.' },
+  cost: 3.28,
+  restatement: 'A command-line tool that mines shell history for repeated sequences and turns them into documented, re-runnable runbooks.',
+  keywords: ['shell history search', 'runbook generator', 'command history AI', 'terminal workflows', 'executable docs'],
+  parts: ['Searchable history', 'Sync across machines', 'Spots repeated sequences', 'Writes runbooks', 'Explains each step'],
   angles: [
-    { name: 'Chat summarizers', focus: 'Tools that summarize chat threads.', where: ['extension stores', 'Product Hunt'], queries: ['summarize chat thread extension', 'decision log from chat'], observations: ['Generic summaries are everywhere; structured decisions are rare.'] },
-    { name: 'Built-in features', focus: 'Summaries built into chat platforms.', where: ['platform docs'], queries: ['chat platform AI recap'], observations: ['Big chat platforms now include thread recaps in paid tiers.'] },
-    { name: 'Commitment signals', focus: 'Evidence teams pay for decision tracking.', where: ['pricing pages', 'job boards'], queries: ['decision log tool pricing', 'decision register software'], observations: ['A few decision-register tools charge $6–10 per user.'] },
+    { name: 'History tools', focus: 'Shell history search and sync.', where: ['GitHub', 'package managers'], queries: ['shell history sync search tool', 'better ctrl-r history', 'history across machines sqlite'], observations: ['History search and sync is well served by a popular open-source tool.'] },
+    { name: 'Runbooks and executable docs', focus: 'Tools that make docs runnable.', where: ['GitHub', 'dev tool sites'], queries: ['executable markdown runbook', 'turn commands into runbook', 'notebook for terminal commands'], observations: ['Runnable markdown exists; writing the runbook is still by hand.'] },
+    { name: 'AI in the terminal', focus: 'Assistants that explain or suggest commands.', where: ['GitHub', 'Product Hunt'], queries: ['AI explain shell command cli', 'LLM terminal assistant history'], observations: ['Explaining a single command is common; nothing mines history for repeated sequences.'] },
   ],
   landscape: [
-    F('Recap built into chat apps', 'chatco.example/recap', 'substitute', 'service', 72, 'Paid-tier AI recap of threads and channels.', { pricing: 'included in paid tiers', gaps: 'Prose summary; no decision/owner/open structure.', a: 1 }),
-    F('Thready', 'thready.example', 'direct', 'product', 68, 'Extension that summarizes any thread in one click.', { pricing: '$4/mo', traction: '3k users', a: 0 }),
-    F('Decidr', 'decidr.example', 'adjacent', 'product', 60, 'Team decision register with templates.', { pricing: '$8/user/mo', gaps: 'Manual entry.', a: 2 }),
+    F('shellvault', 'code.example/shellvault', 'adjacent', 'open-source', 66, 'Shell history in SQLite with fuzzy search and encrypted sync between machines.', { pricing: 'free, MIT', license: 'MIT', traction: '22k stars', since: 2021, covers: 'yynnn', a: 0 }),
+    F('Runbookd', 'runbookd.example', 'adjacent', 'open-source', 58, 'Runs the code blocks in markdown runbooks step by step.', { pricing: 'free, Apache-2.0', license: 'Apache-2.0', traction: '4k stars', gaps: 'You write the runbook yourself.', since: 2022, covers: 'nnnpn', a: 1 }),
+    F('cmdwhy', 'code.example/cmdwhy', 'adjacent', 'open-source', 50, 'Explains any shell command in plain English with an LLM.', { pricing: 'free, MIT', traction: '3k stars', since: 2023, covers: 'nnnny', a: 2 }),
+    F('Recall', 'code.example/recall', 'substitute', 'open-source', 35, 'Interactive history search, the old standby.', { status: 'stale', pricing: 'free, Apache-2.0', since: 2013, until: 2020, covers: 'ynnnn', a: 0, seen: 'snippet' }),
   ],
   report: {
-    title: 'Chat thread to decision log',
-    headline: 'Partly exists: summaries are everywhere, structured decisions are not. Probe whether teams would pay before building.',
+    title: 'History-mined runbooks CLI',
+    headline: 'Partly exists: history search, runnable runbooks and command explainers all exist separately. Spotting repeated sequences is genuinely open, and it fits best as a shellvault add-on.',
     domain: 'software',
-    mode: { move: 'probe', target: '', why: 'The gap is real but narrow, and platforms are adding recaps. Test willingness to pay with a manual version first.' },
-    exists: { band: 'partly', confidence: 'medium', rationale: 'Thread summaries exist; decision structure (who, what, open) does not.' },
-    forSelf: { band: 'depends', confidence: 'low', rationale: 'Worth it if the income path holds; for your own use a prompt does most of it.', factors: [fx('Prompt gets you most of the way', '-', 'inferred')], movers: [{ answer: 'If three teams pre-pay', shift: 'up' }, { answer: 'If your own team would not use it', shift: 'down' }] },
-    market: { applicable: true, rung: 'paying-for-substitutes', confidence: 'medium', rationale: 'Teams pay for decision registers and for recaps, but not yet for this combination.', factors: [fx('People pay for registers', '+'), fx('Platforms bundling recaps', '-')] },
-    gates: [gate('access', 'check', 'Reading workplace chats raises data-handling questions for buyers.', 'Process in the browser; store nothing server-side.')],
-    feasibility: { hardPart: 'Reliably spotting what was decided versus discussed.', shown: 'partly', effort: '3–5 weekends', referenceClass: '2 similar extensions', upkeep: 'Chat sites change their markup.' },
-    riskiestBelief: 'Teams will pay for decisions, not summaries.',
-    cheapestTest: { test: 'Hand-write decision logs for three teams for two weeks.', stopRule: 'No team asks to keep them.' },
-    merged: 'Merged 9 raw findings into 3.',
-    nextSteps: ['Find three teams for the manual test.'],
+    mode: { move: 'adapt', target: 'shellvault’s history database + Runbookd’s format', why: 'Building on shellvault’s database skips history capture and sync, and writing Runbookd’s format makes the output runnable on day one. The new piece is the sequence-mining.' },
+    exists: { band: 'partly', confidence: 'medium', rationale: 'Three of five parts exist in separate tools; nothing finds repeated sequences.', searched: ['GitHub', 'package managers', 'Product Hunt'], blindSpots: ['Internal tools at companies'] },
+    forSelf: { band: 'yes', confidence: 'medium', rationale: 'You would use it and want to learn; the open part is a real, bounded problem.',
+      factors: [fx('Open problem in the middle', '+'), fx('Good building blocks', '+'), fx('Sequence detection may be noisy', '~', 'inferred')],
+      movers: [{ answer: 'If your history is mostly one-off commands', shift: 'down' }] },
+    market: { applicable: true, rung: 'complaints', confidence: 'low', rationale: 'Developers complain about undocumented ops steps; no one pays for this yet.', factors: [fx('Free building blocks', '-'), fx('Clear pain', '+')] },
+    gates: [gate('access', 'check', 'Shell history holds secrets: tokens, hostnames, passwords typed by mistake.', 'Redact before anything reaches a model; keep it local by default.')],
+    feasibility: { hardPart: 'Telling meaningful repeated sequences from noise.', shown: 'no', effort: 'A month of evenings for a first version', referenceClass: 'no direct prior art', upkeep: 'Moderate: shells differ.' },
+    riskiestBelief: 'Your history has enough repeated sequences to be worth mining.',
+    cheapestTest: { test: 'Export a month of history and count sequences of 3+ commands that repeat at least 3 times.', stopRule: 'Fewer than five real sequences.' },
+    merged: 'Merged 15 raw findings from 3 researchers into 4.',
+    gaps: [{ gap: 'Finding repeated sequences', evidence: 'No tool found; asked for in two shellvault issues.' }],
+    nextSteps: ['Run the one-evening count on your own history.', 'Prototype against shellvault’s SQLite file.'],
   },
 });
 
+const evals = scan({
+  id: 'd0a10005',
+  daysAgo: 6,
+  idea: 'An eval harness that runs my LLM prompts against test cases in CI and fails the build when quality drops.',
+  intake: { worth: ['use'], hours: 'weekend', audience: 'self', context: 'Solo developer shipping a small LLM-powered app.' },
+  cost: 2.88,
+  restatement: 'A test runner for prompts: fixed inputs, graded outputs, and a CI gate on regressions.',
+  keywords: ['LLM evals', 'prompt testing', 'regression tests for prompts', 'LLM as judge', 'CI for prompts'],
+  parts: ['Test cases for prompts', 'Grades outputs', 'Runs in CI', 'Fails on regressions', 'Cheap to run'],
+  angles: [
+    { name: 'Eval frameworks', focus: 'Open-source prompt and model eval tools.', where: ['GitHub', 'package registries'], queries: ['llm eval framework open source', 'prompt regression testing ci', 'llm as judge library'], observations: ['A handful of mature open-source eval tools exist, with CI recipes.'] },
+    { name: 'Hosted platforms', focus: 'Hosted eval and observability.', where: ['SaaS sites', 'pricing pages'], queries: ['hosted llm evaluation platform pricing'], observations: ['Hosted platforms add dashboards and team review; most have free tiers for one person.'] },
+    { name: 'Practitioner advice', focus: 'What small teams actually do.', where: ['blogs', 'Hacker News', 'forums'], queries: ['how do you test prompts solo developer', 'llm judge cost ci'], observations: ['Common advice: start with 20–50 hand-written cases and exact-match plus a judge for the rest.', 'Judge calls in CI add real cost; people cache and sample.'] },
+  ],
+  landscape: [
+    F('evalkit', 'code.example/evalkit', 'direct', 'open-source', 91, 'Declarative test cases for prompts, assertions and model judges, with a CI action.', { pricing: 'free, MIT', license: 'MIT', traction: '12k stars', since: 2023, covers: 'yyyyp', a: 0 }),
+    F('pytest-llm', 'code.example/pytest-llm', 'direct', 'open-source', 80, 'pytest plugin with LLM assertions and score thresholds.', { pricing: 'free, Apache-2.0', license: 'Apache-2.0', traction: '3k stars', since: 2024, covers: 'yyyyp', a: 0 }),
+    F('Judgeline', 'judgeline.example', 'substitute', 'service', 65, 'Hosted eval runs with dashboards and human review queues.', { pricing: 'free for 1 user; $40/mo team', since: 2023, covers: 'yyppn', a: 1 }),
+    F('Hand-written golden files', '', 'substitute', 'diy', 40, 'Snapshot outputs and diff them in a normal test suite.', { pricing: 'free', since: 2022, covers: 'ypyyy', a: 2, seen: 'snippet' }),
+  ],
+  report: {
+    title: 'Prompt eval harness in CI',
+    headline: 'Mostly exists: evalkit does test cases, judges and a CI gate today. Use it; keep costs down by caching and sampling judge calls.',
+    domain: 'software',
+    mode: { move: 'use', target: 'evalkit', why: 'The whole loop exists and is maintained. Your weekend is better spent writing the 30 test cases, which no tool can write for you.' },
+    exists: { band: 'mostly', confidence: 'high', rationale: 'Two open-source tools and several hosted ones cover it; cost control is the only soft spot.', searched: ['GitHub', 'registries', 'SaaS sites', 'Hacker News'] },
+    forSelf: { band: 'lean-no', confidence: 'medium', rationale: 'You want it to work, not to build it; evalkit gets you there in an afternoon.', factors: [fx('Mature open-source option', '-'), fx('Judge costs add up', '~', 'inferred')], movers: [{ answer: 'If your app needs a grading method none support', shift: 'up' }] },
+    gates: [gate('affordable-loss', 'check', 'Model-graded checks on every push can cost more than the app.', 'Cache results; run the judge on a sample.')],
+    feasibility: { hardPart: 'Writing test cases that reflect real use.', shown: 'yes', effort: 'An afternoon to set up; a weekend of writing cases', referenceClass: 'CI recipes in evalkit docs', upkeep: 'Add a case for each bug you fix.' },
+    riskiestBelief: 'A generic judge can grade your app’s outputs well enough.',
+    cheapestTest: { test: 'Write 20 cases, run evalkit locally, and compare its grades with yours.', stopRule: 'It disagrees with you on more than a quarter of them.' },
+    merged: 'Merged 18 raw findings from 3 researchers into 4.',
+    gaps: [{ gap: 'Keeping judge costs predictable in CI', evidence: 'A recurring complaint; handled with caching.' }],
+    nextSteps: ['Install evalkit and add its CI action.', 'Write the first 20 cases from real user inputs.'],
+  },
+  decision: 'use',
+});
+
+// ── for people starting to make things with AI ──
+const storybook = scan({
+  id: 'd0a10006',
+  daysAgo: 3,
+  idea: 'Turn my kid’s drawings into an illustrated bedtime storybook with AI, printed as a real book we can keep.',
+  intake: { worth: ['someone', 'enjoy'], hours: 'weekend', money: 'under100', audience: 'self', context: 'Not a programmer; comfortable with chat apps.' },
+  cost: 3.05,
+  restatement: 'Use AI to write a story around a child’s drawings, illustrate it in the child’s style, and print it as a hardcover.',
+  keywords: ['AI storybook', 'kids drawings to book', 'personalized children’s book', 'AI illustration from drawing'],
+  flags: { sensitiveData: true },
+  parts: ['Reads the drawings', 'Writes the story', 'Keeps the kid’s art style', 'Prints a real book', 'Private and safe'],
+  angles: [
+    { name: 'Storybook apps', focus: 'Apps that make stories from kids’ drawings.', where: ['app stores', 'parenting blogs'], queries: ['app turn kids drawings into story', 'AI bedtime story from drawing', 'personalized storybook AI'], observations: ['Several apps do this; reviews split on whether the art still looks like the child’s.'] },
+    { name: 'Do it with what you have', focus: 'Chat assistants plus a photo-book printer.', where: ['how-to posts', 'forums'], queries: ['AI assistant story from my kid drawing', 'print photo book from images'], observations: ['Parents describe doing it in an evening: a chat assistant writes, a photo-book service prints.'] },
+    { name: 'Permission and safety', focus: 'Children’s images and data.', where: ['privacy policies', 'consumer guides'], queries: ['kids photos AI app privacy', 'children data AI training opt out'], observations: ['Some apps keep uploads to train models unless you opt out.'] },
+  ],
+  landscape: [
+    F('Doodle Tales', 'doodletales.example', 'direct', 'product', 85, 'App that turns a photo of a drawing into an illustrated story; prints as an add-on.', { pricing: '$6/mo; $29 per printed book', traction: '25k ratings', gaps: 'Restyles the art into a generic look.', since: 2023, covers: 'yypyp', a: 0 }),
+    F('StorySprout', 'storysprout.example', 'direct', 'product', 78, 'Personalized AI picture books with the child as the hero.', { pricing: '$35 per printed book', gaps: 'Uses stock characters, not the child’s drawings.', since: 2024, covers: 'pynyp', a: 0 }),
+    F('Photo-book printers', 'photoprint.example', 'substitute', 'service', 50, 'Upload any images and text; receive a hardcover.', { pricing: '$20–40 per book', since: 2008, covers: 'nnyyy', a: 1 }),
+    F('Sketch2Story (shut down)', 'sketch2story.example', 'direct', 'product', 72, 'Early drawing-to-story app.', { status: 'dead', death: 'Image generation costs outran subscriptions in 2025.', since: 2023, until: 2025, covers: 'yypnn', a: 0, seen: 'snippet' }),
+  ],
+  report: {
+    title: 'Kid’s drawings to a bedtime storybook',
+    headline: 'Mostly exists, but the apps redraw your kid’s art in their own style. For one keepsake, do it by hand in an evening: a chat assistant for the story, scans of the real drawings, and a photo-book printer.',
+    domain: 'software',
+    mode: { move: 'adapt', target: 'a chat assistant + a photo-book printer', why: 'You want a keepsake and to enjoy making it with your kid. Using the original drawings keeps what makes it theirs, and needs no app or subscription.' },
+    exists: { band: 'mostly', confidence: 'high', rationale: 'Two apps do it end to end; one died on costs. None keep the child’s own art untouched.', searched: ['app stores', 'parenting blogs', 'forums'] },
+    forSelf: { band: 'yes', confidence: 'medium', rationale: 'A weekend, under $100, made for someone you love, and you said you would enjoy it.',
+      factors: [fx('Made for your kid', '+', 'user'), fx('No coding needed', '+'), fx('Apps restyle the art', '+')],
+      movers: [{ answer: 'If you want a new book every week', shift: 'down' }] },
+    gates: [gate('access', 'check', 'Some apps keep children’s uploads to train models.', 'Read the privacy terms, or keep the drawings out of apps altogether.'), gate('affordable-loss', 'clear', 'About $30 for the printed book.')],
+    feasibility: { hardPart: 'A story that fits the drawings you have.', shown: 'yes', effort: 'One evening plus print time', referenceClass: 'parent how-to posts', upkeep: 'None.' },
+    riskiestBelief: 'Your kid will love the story more than the drawings on their own.',
+    cheapestTest: { test: 'Write the story together with a chat assistant tonight and read it at bedtime before printing anything.', stopRule: 'They’d rather just tell the story themselves (then print that).' },
+    meaning: 'A keepsake that is unmistakably your kid’s, made together.',
+    merged: 'Merged 14 raw findings from 3 researchers into 4.',
+    gaps: [{ gap: 'Keeping the child’s own art', evidence: 'The most common complaint in app reviews.' }],
+    nextSteps: ['Scan or photograph six drawings.', 'Write the story together tonight.', 'Order one hardcover.'],
+  },
+  followUp: 'yes',
+});
+
+const fridge = scan({
+  id: 'd0a10007',
+  daysAgo: 8,
+  idea: 'An app where I snap a photo of my fridge and AI plans the week’s dinners from what’s there, plus a shopping list for the rest.',
+  intake: { worth: ['use', 'income'], hours: 'month', audience: 'customers', context: 'Product designer; would build with a no-code tool and an AI API.' },
+  cost: 3.37,
+  restatement: 'A consumer app that recognizes fridge contents from a photo and generates a weekly meal plan and shopping list.',
+  keywords: ['fridge photo recipes', 'AI meal planner', 'what can I cook with', 'pantry scanner', 'meal plan shopping list'],
+  parts: ['Reads a fridge photo', 'Suggests recipes', 'Plans the week', 'Makes a shopping list', 'Handles diets and allergies'],
+  angles: [
+    { name: 'Fridge and pantry apps', focus: 'Apps that cook from what you have.', where: ['app stores', 'Product Hunt'], queries: ['photo fridge recipe app', 'AI recipes from ingredients photo', 'pantry tracking app'], observations: ['Many apps do photo-to-recipe; meal planning and lists are standard features.'] },
+    { name: 'General assistants', focus: 'Doing it with a general AI assistant.', where: ['how-to posts', 'social media'], queries: ['AI assistant photo of fridge meal plan'], observations: ['General assistants now read photos well; “photo of my fridge” is a popular prompt.'] },
+    { name: 'Commitment signals', focus: 'Do people pay for meal planning?', where: ['pricing pages', 'reviews', 'app revenue estimates'], queries: ['meal planning app subscription revenue', 'meal planner app churn'], observations: ['People pay for meal planners, but churn is high after a few weeks.'] },
+  ],
+  landscape: [
+    F('FridgeChef', 'fridgechef.example', 'direct', 'product', 92, 'Snap your fridge; get recipes, a week plan and a list.', { pricing: 'free; $5/mo', traction: '200k ratings', since: 2023, covers: 'yyyyy', a: 0 }),
+    F('Pantry Snap', 'pantrysnap.example', 'direct', 'product', 84, 'Tracks pantry items from receipts and photos; suggests meals.', { pricing: '$4/mo', traction: '30k ratings', since: 2024, covers: 'yypyp', a: 0 }),
+    F('General AI assistants', 'assistant.example', 'substitute', 'service', 75, 'Any assistant that reads photos can do this in one prompt.', { pricing: 'free tiers', since: 2023, covers: 'yyypp', a: 1 }),
+    F('Meal-kit planners', 'mealkit.example', 'substitute', 'service', 45, 'Weekly menus with ingredients delivered.', { pricing: '$60+/week', since: 2012, covers: 'nyyyy', a: 2 }),
+  ],
+  report: {
+    title: 'Fridge photo to a week of dinners',
+    headline: 'Thoroughly exists, and general assistants do it for free. As a business it is crowded and churny; as a learning project it is a fine weekend.',
+    domain: 'software',
+    mode: { move: 'drop', target: 'FridgeChef or any photo-capable assistant', why: 'You said income. Dedicated apps and free assistants cover every part, and meal planners lose most users within weeks. Build it only if the goal changes to learning.' },
+    exists: { band: 'thoroughly', confidence: 'high', rationale: 'Several dedicated apps plus general assistants do the whole loop.', searched: ['app stores', 'Product Hunt', 'social media'] },
+    forSelf: { band: 'lean-no', confidence: 'medium', rationale: 'Income is unlikely against free assistants; use and learning are available more cheaply.', factors: [fx('Free substitutes', '-'), fx('High churn in the category', '-'), fx('Good no-code learning project', '+', 'inferred')], movers: [{ answer: 'If the point is learning to build with AI', shift: 'up' }] },
+    market: { applicable: true, rung: 'paying-for-substitutes', confidence: 'medium', rationale: 'People do pay for meal planners and kits, but mostly stop within weeks.', factors: [fx('Paying users exist', '+'), fx('Heavy churn', '-'), fx('Free assistants do it', '-')] },
+    gates: [gate('want', 'check', 'A free assistant already does the job.', 'Decide whether this is for income or for learning.'), gate('harm', 'check', 'Allergy advice that is wrong can hurt someone.', 'Never present allergy filtering as safe without a disclaimer and a check.')],
+    feasibility: { hardPart: 'Standing out from free assistants.', shown: 'yes', effort: 'A month to a polished app', referenceClass: '4 apps in stores', upkeep: 'API costs per user; recipe quality.' },
+    riskiestBelief: 'People will pay for this rather than ask a free assistant.',
+    cheapestTest: { test: 'Ask ten friends who meal-plan to try a free assistant for a week; count who would still pay $5/mo for an app.', stopRule: 'Fewer than three.' },
+    merged: 'Merged 21 raw findings from 3 researchers into 4; dropped 11 plain recipe sites.',
+    gaps: [{ gap: 'Using up what’s about to go off', evidence: 'Mentioned in reviews, but already partly covered.' }],
+    nextSteps: ['Try FridgeChef for a week.', 'If learning is the goal, rebuild it in a weekend with a no-code tool.'],
+  },
+  decision: 'drop',
+});
+
+const bakery = scan({
+  id: 'd0a10008',
+  daysAgo: 10,
+  idea: 'A chatbot on my small bakery’s website that answers hours and allergen questions and takes custom cake orders.',
+  intake: { worth: ['use', 'income'], hours: 'weekend', money: 'under100', audience: 'customers', place: 'a small town bakery', context: 'Run a two-person bakery; website is on a site builder.' },
+  cost: 2.79,
+  restatement: 'A website chat assistant for a bakery that answers common questions from the bakery’s own information and captures custom-order requests.',
+  keywords: ['website chatbot small business', 'bakery ordering', 'AI FAQ bot', 'custom cake order form'],
+  kind: 'service',
+  parts: ['Answers hours and FAQs', 'Accurate allergen answers', 'Takes custom orders', 'Matches the bakery’s voice', 'No coding'],
+  angles: [
+    { name: 'Site-builder add-ons', focus: 'AI chat built into website builders.', where: ['site builder marketplaces'], queries: ['website builder AI chat assistant add-on', 'chatbot trained on my website'], observations: ['Major site builders now offer an AI chat add-on trained on your pages.'] },
+    { name: 'Ordering tools for bakeries', focus: 'Order intake for custom cakes.', where: ['bakery forums', 'software directories'], queries: ['custom cake order form software', 'bakery online ordering small'], observations: ['Bakers mostly use a detailed order form; chat adds little for orders.'] },
+    { name: 'Permission and safety', focus: 'Allergen information rules.', where: ['food agency guidance', 'trade groups'], queries: ['allergen information online rules bakery', 'chatbot allergen liability'], observations: ['Allergen information must be accurate and consistent; a bot that improvises is a liability.'] },
+  ],
+  landscape: [
+    F('Builder AI chat add-on', 'sitebuilder.example/ai-chat', 'direct', 'service', 86, 'Chat assistant trained on your site’s pages, in your builder’s dashboard.', { pricing: '$10/mo add-on', since: 2024, covers: 'yppny', a: 0 }),
+    F('Crumbly', 'crumbly.example', 'direct', 'product', 80, 'Ordering and FAQ assistant made for bakeries and cafés.', { pricing: '$29/mo', traction: '1,200 shops', since: 2019, covers: 'ypyyy', a: 1 }),
+    F('Order form tools', 'formtool.example', 'substitute', 'service', 60, 'Custom order forms with photos, dates and deposits.', { pricing: 'free tier', since: 2016, covers: 'nnyny', a: 1 }),
+    F('A clear FAQ and allergen page', '', 'substitute', 'diy', 55, 'One page with hours and an allergen table, linked everywhere.', { pricing: 'free', since: 2010, covers: 'yynyy', a: 2, seen: 'snippet' }),
+  ],
+  report: {
+    title: 'Bakery website chatbot',
+    headline: 'Mostly exists: your site builder’s chat add-on plus an order form covers it. Keep allergen answers out of the bot and on a fixed page.',
+    domain: 'service',
+    mode: { move: 'use', target: 'your site builder’s AI chat add-on + an order form', why: 'Off-the-shelf pieces do the job in an afternoon for about $10/mo. Building your own adds upkeep for a two-person bakery.' },
+    exists: { band: 'mostly', confidence: 'high', rationale: 'Builder add-ons and bakery tools cover chat and orders; accurate allergen answers are the weak point everywhere.', searched: ['site builder marketplaces', 'bakery forums', 'food agency guidance'] },
+    forSelf: { band: 'lean-no', confidence: 'medium', rationale: 'You want it to work and bring orders, not to build it.', factors: [fx('Afternoon setup exists', '-'), fx('Two-person team', '-', 'user')], movers: [{ answer: 'If your builder has no add-on', shift: 'up' }] },
+    market: { applicable: true, rung: 'paying-for-substitutes', confidence: 'medium', rationale: 'Shops pay for ordering tools; the question is only which one.', factors: [fx('Shops pay for tools', '+')] },
+    gates: [gate('harm', 'check', 'A wrong allergen answer can hurt a customer.', 'Have the bot link to your allergen table instead of answering.'), gate('affordable-loss', 'clear', 'About $10/mo.')],
+    feasibility: { hardPart: 'Stopping the bot from improvising about allergens.', shown: 'yes', effort: 'An afternoon', referenceClass: 'builder docs', upkeep: 'Update the pages it learns from.' },
+    riskiestBelief: 'Customers will use chat rather than a form or a phone call.',
+    cheapestTest: { test: 'Add the builder’s chat for a month and read every conversation.', stopRule: 'Fewer than five real questions a week.' },
+    merged: 'Merged 12 raw findings from 3 researchers into 4.',
+    gaps: [{ gap: 'Trustworthy allergen answers', evidence: 'Guidance warns against improvised answers; no tool guarantees it.' }],
+    nextSteps: ['Turn on the add-on.', 'Publish a fixed allergen table and point the bot at it.', 'Add a custom-order form.'],
+  },
+});
+
+// ── range: a physical thing and a civic one ──
 const rack = scan({
-  id: 'd0a10004',
-  daysAgo: 5,
+  id: 'd0a10009',
+  daysAgo: 12,
   idea: 'A wall-mounted rack for drying climbing ropes and harnesses that folds flat against the wall when not in use.',
   intake: { worth: ['use', 'enjoy'], hours: 'weekend', money: 'under100', audience: 'self', context: 'Basic woodworking; renting an apartment.' },
   cost: 3.36,
   restatement: 'A fold-flat wall rack sized and shaped for climbing gear.',
   keywords: ['fold-down drying rack', 'climbing gear storage', 'rope drying'],
-  flags: { harm: false },
+  parts: ['Holds ropes', 'Holds harnesses', 'Folds flat', 'Mounts on a wall', 'Lets gear dry'],
   angles: [
     { name: 'Build path: plans', focus: 'Free plans and project logs.', where: ['maker sites', 'woodworking blogs'], queries: ['fold down drying rack plans', 'wall drying rack DIY'], observations: ['Fold-down laundry rack plans are common and quick.'] },
     { name: 'Can I just buy it', focus: 'Commercial racks.', where: ['shops', 'climbing gear stores'], queries: ['climbing gear rack wall', 'rope hanger wall mount'], observations: ['Gear racks exist, but none fold flat.'] },
     { name: 'Permission and safety', focus: 'Short hazard check for a private one-off.', where: ['recall databases', 'renter guides'], queries: ['wall rack fell recall', 'renter drilling rules'], observations: ['Failures are usually anchors pulling out.'] },
   ],
   landscape: [
-    F('Fold-down laundry rack plan', 'makerplans.example/fold-down-rack', 'adjacent', 'diy', 70, 'Free plan for a fold-flat wall rack with dowels.', { pricing: 'free plan', effort: '4–6 hours', a: 0 }),
-    F('Cragrack wall hanger', 'cragrack.example', 'adjacent', 'product', 55, 'Wall hanger for ropes and harnesses.', { pricing: '$45', gaps: 'Does not fold.', a: 1 }),
-    F('Accordion drying racks', 'homegoods.example/racks', 'substitute', 'product', 50, 'Cheap fold-out laundry racks.', { pricing: '$25–60', gaps: 'Thin bars kink ropes.', a: 1, seen: 'snippet' }),
+    F('Fold-down laundry rack plan', 'makerplans.example/fold-down-rack', 'adjacent', 'diy', 70, 'Free plan for a fold-flat wall rack with dowels.', { pricing: 'free plan', effort: '4–6 hours', since: 2013, covers: 'ppyyy', a: 0 }),
+    F('Cragrack wall hanger', 'cragrack.example', 'adjacent', 'product', 55, 'Wall hanger for ropes and harnesses.', { pricing: '$45', gaps: 'Does not fold.', since: 2015, covers: 'yynyp', a: 1 }),
+    F('Accordion drying racks', 'homegoods.example/racks', 'substitute', 'product', 50, 'Cheap fold-out laundry racks.', { pricing: '$25–60', gaps: 'Thin bars kink ropes.', since: 2005, covers: 'ppyny', a: 1, seen: 'snippet' }),
   ],
   report: {
     title: 'Fold-flat climbing gear rack',
@@ -278,78 +464,8 @@ const rack = scan({
   decision: 'adapt',
 });
 
-const radiator = scan({
-  id: 'd0a10005',
-  daysAgo: 8,
-  idea: 'A clip-on shelf that turns the top of an apartment radiator cover into a sunny ledge for plants.',
-  intake: { worth: ['enjoy', 'income'], hours: 'month', money: 'under1k', audience: 'customers' },
-  cost: 3.88,
-  restatement: 'A tool-free shelf that clips onto radiator covers to hold plants by a window.',
-  keywords: ['radiator shelf', 'window plant ledge', 'clip-on shelf'],
-  flags: { harm: true },
-  angles: [
-    { name: 'Products', focus: 'Radiator shelves and window ledges.', where: ['shops', 'craft marketplaces'], queries: ['radiator shelf clip on', 'window sill extender plants'], observations: ['Radiator shelves are sold, but screw-mounted.'] },
-    { name: 'Permission and safety', focus: 'Heat and load safety for a product sold to others.', where: ['standards bodies', 'recall databases'], queries: ['radiator shelf heat plants damage', 'product liability shelves'], observations: ['Heat dries soil and cracks some pots; covers can be hot.'] },
-    { name: 'Commitment signals', focus: 'Evidence people pay for window plant space.', where: ['craft marketplaces', 'forums'], queries: ['window sill extender reviews', 'plant shelf sold out'], observations: ['Sill extenders sell steadily on craft marketplaces.'] },
-  ],
-  landscape: [
-    F('Sill extender shelf', 'craftmarket.example/sill-extender', 'adjacent', 'product', 48, 'Clamp-on shelf that widens a window sill.', { pricing: '$35', traction: '1.2k sales', a: 2 }),
-    F('Radiator top shelf', 'homegoods.example/radiator-shelf', 'adjacent', 'product', 42, 'Screw-on shelf for radiator covers.', { pricing: '$29', gaps: 'Needs drilling.', a: 0 }),
-  ],
-  report: {
-    title: 'Clip-on radiator plant ledge',
-    headline: 'Only traces exist, and sill extenders sell steadily, but heat is a real risk to plants. Prototype one and measure the surface temperature first.',
-    domain: 'physical',
-    mode: { move: 'build', target: '', why: 'Nothing clips on without tools, and adjacent products sell. Heat is the risk to test first.' },
-    exists: { band: 'traces', confidence: 'medium', rationale: 'Screw-on radiator shelves and clamp-on sill extenders exist; nothing tool-free for radiator covers.' },
-    forSelf: { band: 'lean-yes', confidence: 'low', rationale: 'You would enjoy it; income is plausible but unproven.', factors: [fx('Adjacent products sell', '+'), fx('Heat may hurt plants', '-')], movers: [] },
-    market: { applicable: true, rung: 'paying-for-substitutes', confidence: 'medium', rationale: 'People pay for sill extenders; radiator-specific demand unproven.', factors: [fx('Sill extenders sell', '+')] },
-    gates: [gate('harm', 'check', 'Radiator covers get hot; heat can damage plants and pots.', 'Measure surface temperature through a winter week.'), gate('prohibited', 'clear', 'No rules found for selling simple shelves.')],
-    feasibility: { hardPart: 'A clip that fits many cover shapes.', shown: 'partly', effort: '1–2 months to a sellable design', referenceClass: '2 maker logs of clamp shelves', upkeep: 'Customer questions about fit.' },
-    riskiestBelief: 'Plants survive above a working radiator.',
-    cheapestTest: { test: 'Put a thermometer and one pot on your radiator cover for a week.', stopRule: 'Soil above 30°C most days.' },
-    merged: 'Merged 7 raw findings into 2.',
-    nextSteps: ['Run the heat test.', 'Sketch three clip shapes.'],
-  },
-});
-
-const bikes = scan({
-  id: 'd0a10006',
-  daysAgo: 11,
-  idea: 'A weekend pickup-and-return bike repair service for a small town without a bike shop.',
-  intake: { worth: ['income', 'public'], hours: 'more', money: 'under1k', audience: 'customers', place: 'a small town' },
-  cost: 3.12,
-  kind: 'service',
-  restatement: 'A mobile bike repair service that collects bikes on weekends and returns them fixed.',
-  keywords: ['mobile bike repair', 'bike pickup service', 'bike mechanic house call'],
-  angles: [
-    { name: 'Providers', focus: 'Mobile bike mechanics and franchises.', where: ['service marketplaces', 'franchise directories'], queries: ['mobile bike repair franchise', 'bike mechanic comes to you'], observations: ['Mobile repair franchises exist in cities, not small towns.'] },
-    { name: 'Commitment signals', focus: 'Evidence people pay for convenience repairs.', where: ['reviews', 'community boards'], queries: ['bike repair pickup reviews', 'no bike shop town'], observations: ['Small-town forums ask where to get bikes fixed every spring.'] },
-    { name: 'Permission and safety', focus: 'Licensing and insurance for a home-based repair service.', where: ['local business guides'], queries: ['home business license repair service', 'bike mechanic liability insurance'], observations: ['A business license and liability insurance are typical.'] },
-  ],
-  landscape: [
-    F('Spoke & Van', 'spokevan.example', 'direct', 'service', 76, 'Franchise of mobile bike mechanics in vans.', { pricing: '$60 call-out + parts', traction: '40 cities', gaps: 'Cities only.', a: 0 }),
-    F('Handy-person marketplaces', 'gigs.example', 'substitute', 'service', 45, 'General repair gigs, some with bike skills.', { pricing: 'varies', a: 0, seen: 'snippet' }),
-  ],
-  report: {
-    title: 'Weekend bike pickup repair',
-    headline: 'Exists in cities, not in small towns. Probe demand with a spring weekend before buying tools and insurance.',
-    domain: 'service',
-    mode: { move: 'probe', target: '', why: 'Seasonal demand shows up on local boards; test one weekend first.' },
-    exists: { band: 'partly', confidence: 'medium', rationale: 'Mobile repair exists in cities; none found in towns this size.', blindSpots: ['Local word-of-mouth mechanics are invisible to web search'] },
-    forSelf: { band: 'depends', confidence: 'low', rationale: 'Depends on how many weekends you want to give it.', factors: [fx('Public good for the town', '+', 'user')], movers: [{ answer: 'If ten people book the first weekend', shift: 'up' }] },
-    market: { applicable: true, rung: 'workarounds', confidence: 'low', rationale: 'People drive to the next town; demand is seasonal.', factors: [fx('Spring demand on local boards', '+'), fx('Seasonal', '-')] },
-    gates: [gate('prohibited', 'check', 'A business license is likely needed.', 'Check the town clerk.'), gate('affordable-loss', 'clear', 'Tools and insurance fit under $1k.')],
-    feasibility: { hardPart: 'Turning bikes around in one weekend.', shown: 'yes', effort: 'A few weekends to set up', referenceClass: 'franchise onboarding guides', upkeep: 'Every weekend in season.' },
-    riskiestBelief: 'Enough people will book to make weekends worthwhile.',
-    cheapestTest: { test: 'Post a spring tune-up weekend on the town board.', stopRule: 'Fewer than five bookings.' },
-    merged: 'Merged 8 raw findings into 2.',
-    nextSteps: ['Post the tune-up weekend.'],
-  },
-});
-
 const tools = scan({
-  id: 'd0a10007',
+  id: 'd0a10010',
   daysAgo: 16,
   idea: 'A tool-lending library for our neighborhood, so people can borrow a drill or a ladder instead of buying one.',
   intake: { worth: ['public', 'someone'], hours: 'more', audience: 'org' },
@@ -357,16 +473,17 @@ const tools = scan({
   kind: 'institutional',
   restatement: 'A community tool library run by and for neighbors.',
   keywords: ['tool library', 'library of things', 'community sharing'],
+  parts: ['Lends tools', 'Tracks who has what', 'Close to home', 'Funded and staffed'],
   angles: [
     { name: 'Existing tool libraries', focus: 'Tool libraries and libraries of things.', where: ['directories', 'public libraries'], queries: ['tool library near me directory', 'library of things public library'], observations: ['Hundreds of tool libraries exist; many run inside public libraries.'] },
     { name: 'Software and kits', focus: 'Lending software and starter kits.', where: ['software sites', 'guides'], queries: ['tool library software', 'how to start a tool library'], observations: ['Off-the-shelf lending software and free start-up guides exist.'] },
     { name: 'Need and incumbent efforts', focus: 'Local programs, mandate, funding, adopters.', where: ['city sites', 'grant databases'], queries: ['neighborhood grant sharing program', 'public library library of things funding'], observations: ['Small neighborhood grants often fund start-up inventory.'] },
   ],
   landscape: [
-    F('Library of Things at public libraries', 'publiclibrary.example/things', 'direct', 'program', 85, 'Public libraries lending tools, sewing machines and more.', { pricing: 'free with a library card', traction: 'many cities', a: 0 }),
-    F('Toolshare starter kit', 'toolshare.example/start', 'adjacent', 'community', 70, 'Free guide and templates for starting a tool library.', { pricing: 'free', a: 1 }),
-    F('Lendly', 'lendly.example', 'adjacent', 'product', 60, 'Lending software for libraries of things.', { pricing: '$25/mo', a: 1 }),
-    F('Neighborhood grants', 'citygrants.example', 'adjacent', 'program', 40, 'Small grants for community projects.', { pricing: 'up to $5k', a: 2 }),
+    F('Library of Things at public libraries', 'publiclibrary.example/things', 'direct', 'program', 85, 'Public libraries lending tools, sewing machines and more.', { pricing: 'free with a library card', traction: 'many cities', since: 2010, covers: 'yypy', a: 0 }),
+    F('Toolshare starter kit', 'toolshare.example/start', 'adjacent', 'community', 70, 'Free guide and templates for starting a tool library.', { pricing: 'free', since: 2012, covers: 'ppnp', a: 1 }),
+    F('Lendly', 'lendly.example', 'adjacent', 'product', 60, 'Lending software for libraries of things.', { pricing: '$25/mo', since: 2017, covers: 'nynn', a: 1 }),
+    F('Neighborhood grants', 'citygrants.example', 'adjacent', 'program', 40, 'Small grants for community projects.', { pricing: 'up to $5k', since: 1998, covers: 'nnny', a: 2 }),
   ],
   report: {
     title: 'Neighborhood tool library',
@@ -385,39 +502,5 @@ const tools = scan({
   },
 });
 
-const game = scan({
-  id: 'd0a10008',
-  daysAgo: 22,
-  idea: 'A board game that teaches kids compound interest by letting savings visibly grow each round.',
-  intake: { worth: ['someone', 'enjoy'], hours: 'month', audience: 'known' },
-  cost: 2.88,
-  restatement: 'A family board game where saving grows by compound interest, made visible.',
-  keywords: ['money board game kids', 'compound interest game', 'financial literacy game'],
-  angles: [
-    { name: 'Games on shelves', focus: 'Money and saving board games for kids.', where: ['toy shops', 'board game databases'], queries: ['board game teaches saving kids', 'compound interest game'], observations: ['Many money games exist; few show compounding clearly.'] },
-    { name: 'Classroom resources', focus: 'Free lessons and printables.', where: ['teacher resource sites'], queries: ['compound interest activity kids printable'], observations: ['Free printable activities exist for classrooms.'] },
-    { name: 'Build path', focus: 'Print-and-play and prototyping.', where: ['maker forums'], queries: ['print and play prototype board game'], observations: ['Print-and-play prototypes are a weekend of work.'] },
-  ],
-  landscape: [
-    F('Piggy Bank Race', 'toyshop.example/piggy-race', 'direct', 'product', 72, 'Saving game where coins earn bonus coins each round.', { pricing: '$24', traction: '900 reviews', gaps: 'Simple interest, not compounding.', a: 0 }),
-    F('Grow Your Money printable', 'teacherhub.example/grow-money', 'adjacent', 'community', 60, 'Free classroom activity on compounding.', { pricing: 'free', a: 1 }),
-  ],
-  report: {
-    title: 'Compound-interest board game',
-    headline: 'Mostly exists as money games; making one for your own kids is a fun weekend with a free printable as the base.',
-    domain: 'physical',
-    mode: { move: 'adapt', target: 'Grow Your Money printable', why: 'For your own family, a print-and-play adaptation is quick and personal.' },
-    exists: { band: 'mostly', confidence: 'medium', rationale: 'Money games and printables exist; compounding is rarely visible.' },
-    forSelf: { band: 'yes', confidence: 'medium', rationale: 'You want to make it for someone and enjoy it.', factors: [fx('Free printable to adapt', '+')], movers: [] },
-    gates: [gate('want', 'clear', 'You want the making; a bought game would miss the point.')],
-    feasibility: { hardPart: 'Making growth visible without slow arithmetic.', shown: 'partly', effort: '1–2 weekends', referenceClass: 'print-and-play logs', upkeep: 'None.' },
-    riskiestBelief: 'Kids will play it twice.',
-    cheapestTest: { test: 'Play a paper version once.', stopRule: 'They ask to stop mid-game.' },
-    merged: 'Merged 6 raw findings into 2.',
-    nextSteps: ['Sketch the board.'],
-  },
-  followUp: 'yes',
-});
-
-export const live = ai; // recorded running in the demo
-export const seeded = [secrets, threads, rack, radiator, bikes, tools, game];
+export const live = voice; // replayed when a scan is started in the demo
+export const seeded = [uptime, notes, storybook, runbooks, evals, fridge, bakery, rack, tools];

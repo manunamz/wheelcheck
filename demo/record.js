@@ -61,7 +61,7 @@ const overlay = () => {
   });
 };
 
-const { url, stop } = await serveDemo({ fakeMs: 650, quiet: true });
+const { url, stop } = await serveDemo({ quiet: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, colorScheme: 'dark' });
 await context.addInitScript(overlay);
@@ -130,6 +130,7 @@ await shot('1-title', 1, async () => {
 await shot('2-ask', 1.35, async () => {
   await caption('Describe any idea', 'Software, physical products, services, and more');
   await click(page.locator('textarea[name=idea]'));
+  await page.fill('textarea[name=idea]', '');
   await page.keyboard.type('A voice-memo app for walks: I ramble into my phone, and an AI turns it into a to-do list and holds calendar time for the big items.', { delay: 14 });
   await pause(300);
   await click(page.locator('.seg[data-name=worth] [data-v=use]'), { steps: 14 });
@@ -176,8 +177,8 @@ await shot('7-spread', 1.15, async () => {
   await caption('Any kind of idea', 'Gear racks, bike repair, tool libraries, board games');
   await page.mouse.move(110, 200, { steps: 20 });
   await pause(500);
-  await click(page.locator('.hist', { hasText: 'radiator' }), { steps: 14, hold: 1400 });
-  await click(page.locator('.hist', { hasText: 'tool library' }), { steps: 14, hold: 1500 });
+  await click(page.locator('.hist', { hasText: 'uptime' }), { steps: 14, hold: 1400 });
+  await click(page.locator('.hist', { hasText: 'storybook' }), { steps: 14, hold: 1500 });
 });
 
 await shot('8-end', 1, async () => {
